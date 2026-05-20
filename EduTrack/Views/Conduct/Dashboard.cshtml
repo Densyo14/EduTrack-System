@@ -1,0 +1,76 @@
+﻿@{
+    ViewData["Title"] = "Conduct Dashboard";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Conduct Dashboard</h4>
+                    <p>Monthly behavior statistics</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card text-center">
+                <div class="card-header bg-success text-white">Positive Behaviors (This Month)</div>
+                <div class="card-body">
+                    <h1 class="text-success">@ViewBag.MonthlyPositive</h1>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card text-center">
+                <div class="card-header bg-danger text-white">Negative Behaviors (This Month)</div>
+                <div class="card-body">
+                    <h1 class="text-danger">@ViewBag.MonthlyNegative</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Top 5 Students with Most Conduct Records</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Total Records</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var student in ViewBag.TopStudents)
+                                {
+                                    <tr>
+                                        <td>@student.StudentName</td>
+                                        <td>@student.Count</td>
+                                        <td>
+                                            <a asp-action="StudentRecords" asp-route-studentId="@student.StudentID" class="btn btn-sm btn-primary">
+                                                View Records
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a asp-action="Index" class="btn btn-secondary">Back to Records</a>
+    </div>
+</div>

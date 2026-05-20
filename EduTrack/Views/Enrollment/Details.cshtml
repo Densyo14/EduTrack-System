@@ -1,0 +1,126 @@
+﻿@model EduTrack.Models.Enrollment
+
+@{
+    ViewData["Title"] = "Enrollment Details";
+    var billing = ViewBag.Billing as EduTrack.Models.Billing;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-info-circle me-2"></i>Enrollment Details</h4>
+                    <a asp-action="Index" class="btn btn-light btn-sm">Back to List</a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Student Information</h5>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td class="text-muted">Name:</td>
+                                    <td><strong>@Model.Student?.FirstName @Model.Student?.LastName</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Student ID:</td>
+                                    <td>@Model.StudentID</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Status:</td>
+                                    <td>@Model.Student?.Status</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Enrollment Information</h5>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td class="text-muted">School Year:</td>
+                                    <td>@Model.SchoolYear</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Grade Level:</td>
+                                    <td>@Model.GradeLevel?.GradeName</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Section:</td>
+                                    <td>@Model.Section?.SectionName</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Enrollment Date:</td>
+                                    <td>@Model.EnrollmentDate.ToString("yyyy-MM-dd")</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Enrollment Type:</td>
+                                    <td><span class="badge bg-@(Model.EnrollmentType == "NEW" ? "success" : "info")">@Model.EnrollmentType</span></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <h5>Financial Information</h5>
+                    <table class="table table-bordered">
+                        <tr>
+                            <th style="width: 50%;">Total Tuition</th>
+                            <td>₱@(Model.TotalTuition?.ToString("N2") ?? "0.00")</td>
+                        </tr>
+                        <tr>
+                            <th>Downpayment</th>
+                            <td>₱@(Model.DownpaymentAmount?.ToString("N2") ?? "0.00")</td>
+                        </tr>
+                        <tr>
+                            <th>Balance</th>
+                            <td class="text-danger fw-bold">₱@(Model.Balance?.ToString("N2") ?? "0.00")</td>
+                        </tr>
+                        <tr>
+                            <th>Payment Status</th>
+                            <td>
+                                @if (Model.PaymentStatus == "Paid")
+                                {
+                                    <span class="badge bg-success">Fully Paid</span>
+                                }
+                                else if (Model.PaymentStatus == "Partial")
+                                {
+                                    <span class="badge bg-warning">Partial Payment</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Unpaid</span>
+                                }
+                            </td>
+                        </tr>
+                    </table>
+
+                    @if (billing != null)
+                    {
+                        <h5>Billing Record</h5>
+                        <table class="table table-bordered">
+                            <tr>
+                                <th>Billing ID</th>
+                                <td>@billing.BillingID</td>
+                            </tr>
+                            <tr>
+                                <th>Fee Type</th>
+                                <td>@billing.FeeType</td>
+                            </tr>
+                            <tr>
+                                <th>Due Date</th>
+                                <td>@billing.DueDate.ToString("yyyy-MM-dd")</td>
+                            </tr>
+                            <tr>
+                                <th>Outstanding Balance</th>
+                                <td class="text-danger">₱@billing.Balance.ToString("N2")</td>
+                            </tr>
+                        </table>
+                    }
+
+                    <div class="d-flex justify-content-between mt-3">
+                        <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+                        <a asp-action="Edit" asp-route-id="@Model.EnrollmentID" class="btn btn-primary">Edit Enrollment</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

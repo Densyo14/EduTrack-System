@@ -1,0 +1,107 @@
+﻿@{
+    ViewData["Title"] = "Attendance Summary";
+    var myClasses = ViewBag.MyClasses as List<EduTrack.Models.Class>;
+    var selectedClassId = ViewBag.SelectedClassId as int?;
+    var classInfo = ViewBag.ClassInfo as EduTrack.Models.Class;
+    var attendanceData = ViewBag.AttendanceData as List<EduTrack.Controllers.TeacherGradeController.AttendanceSummaryViewModel>;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Attendance Summary</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">Select Class</label>
+                            <select id="classSelect" class="form-select" onchange="location.href='/TeacherGrade/AttendanceSummary?classId=' + this.value">
+                                <option value="">-- Select Class --</option>
+                                @if (myClasses != null)
+                                {
+                                    foreach (var c in myClasses)
+                                    {
+                                        <option value="@c.ClassID" selected="@(selectedClassId == c.ClassID)">
+                                            @c.Subject?.SubjectName - Grade @c.Section?.GradeLevel?.GradeName Section @c.Section?.SectionName
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (selectedClassId.HasValue && attendanceData != null && attendanceData.Any())
+    {
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    @classInfo?.Subject?.SubjectName - Grade @classInfo?.Section?.GradeLevel?.GradeName Section @classInfo?.Section?.SectionName
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Total Days</th>
+                                <th>Present</th>
+                                <th>Absent</th>
+                                <th>Late</th>
+                                <th>Excused</th>
+                                <th>Attendance %</th>
+                                <th>Grade Score (10%)</th>
+                            </thead>
+                        <tbody>
+                            @foreach (var student in attendanceData)
+                            {
+                                <tr>
+                                    <td>@student.StudentName</td>
+                                    <td>@student.TotalDays</td>
+                                    <td><span class="text-success">@student.Present</span></td>
+                                    <td><span class="text-danger">@student.Absent</span></td>
+                                    <td><span class="text-warning">@student.Late</span></td>
+                                    <td><span class="text-info">@student.Excused</span></td>
+                                    <td>
+                                        @{
+                                            var percentClass = student.Percentage >= 90 ? "text-success" : (student.Percentage >= 75 ? "text-warning" : "text-danger");
+                                        }
+                                        <span class="@percentClass fw-bold">@student.Percentage.ToString("F1")%</span>
+                                    </td>
+                                    <td>@student.Score.ToString("F1") / 100</td>
+                                 </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Note:</strong> Attendance score is calculated as: (Present Days / Total Days) × 100.
+                    This score contributes 10% to the final grade.
+                </div>
+                <a asp-action="RecordAttendance" asp-route-classId="@selectedClassId" class="btn btn-primary">
+                    <i class="fas fa-calendar-check me-2"></i>Record Today's Attendance
+                </a>
+            </div>
+        </div>
+    }
+    else if (selectedClassId.HasValue)
+    {
+        <div class="alert alert-info">No attendance records found for this class.</div>
+    }
+</div>
+
+<style>
+    .table td { vertical-align: middle; }
+    .text-success { color: #28a745 !important; font-weight: bold; }
+    .text-danger { color: #dc3545 !important; font-weight: bold; }
+    .text-warning { color: #ffc107 !important; font-weight: bold; }
+    .text-info { color: #17a2b8 !important; }
+</style>

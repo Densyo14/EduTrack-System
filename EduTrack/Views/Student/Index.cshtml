@@ -1,0 +1,182 @@
+﻿@model IEnumerable<EduTrack.Models.Student>
+
+@{
+    ViewData["Title"] = "Students";
+    var enrolledCount = Model?.Count(s => s.Status == "Enrolled") ?? 0;
+    var graduatedCount = Model?.Count(s => s.Status == "Graduated") ?? 0;
+    var transferredCount = Model?.Count(s => s.Status == "Transferred") ?? 0;
+}
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1rem;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+        height: 100%;
+    }
+    .stats-card:hover {
+        transform: translateY(-2px);
+    }
+    .stats-number {
+        font-size: 2rem;
+        font-weight: 700;
+    }
+    .stats-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    .stats-enrolled { color: #28a745; }
+    .stats-graduated { color: #17a2b8; }
+    .stats-transferred { color: #6c757d; }
+    
+    .search-box {
+        position: relative;
+        max-width: 300px;
+    }
+    .search-box input {
+        padding-left: 35px;
+        border-radius: 30px;
+    }
+    .search-box i {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .filter-select {
+        border-radius: 30px;
+        padding: 0.375rem 1rem;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="stats-card">
+                <div class="stats-number stats-enrolled">@enrolledCount</div>
+                <div class="stats-label"><i class="fas fa-user-check me-1"></i> Currently Enrolled</div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stats-card">
+                <div class="stats-number stats-graduated">@graduatedCount</div>
+                <div class="stats-label"><i class="fas fa-graduation-cap me-1"></i> Graduated</div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stats-card">
+                <div class="stats-number stats-transferred">@transferredCount</div>
+                <div class="stats-label"><i class="fas fa-exchange-alt me-1"></i> Transferred</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter Bar -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" class="form-control" placeholder="Search by name or ID...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="statusFilter" class="form-select filter-select">
+                        <option value="all">All Status</option>
+                        <option value="Enrolled">Enrolled</option>
+                        <option value="Graduated">Graduated</option>
+                        <option value="Transferred">Transferred</option>
+                    </select>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a asp-action="Graduates" class="btn btn-outline-info ms-2">
+                        <i class="fas fa-graduation-cap me-1"></i> Graduates List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="studentTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student ID</th>
+                            <th>First Name</th>
+                            <th>Last Name</th>
+                            <th>Gender</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var student in Model)
+                        {
+                            <tr data-status="@student.Status">
+                                <td>@student.StudentID</td>
+                                <td>@student.FirstName</td>
+                                <td>@student.LastName</td>
+                                <td>@student.Gender</td>
+                                <td>
+                                    @if (student.Status == "Enrolled")
+                                    {
+                                        <span class="badge bg-success">Enrolled</span>
+                                    }
+                                    else if (student.Status == "Graduated")
+                                    {
+                                        <span class="badge bg-info">Graduated</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Transferred</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Profile" asp-route-id="@student.StudentID" class="btn btn-sm btn-outline-primary" title="Full Profile">
+                                            <i class="fas fa-user-circle"></i> Profile
+                                        </a>
+                                        <a asp-action="Update" asp-route-id="@student.StudentID" class="btn btn-sm btn-outline-warning" title="Update">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                             </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterTable() {
+        var searchValue = document.getElementById("searchInput").value.toLowerCase();
+        var statusValue = document.getElementById("statusFilter").value;
+        var rows = document.querySelectorAll("#studentTable tbody tr");
+
+        rows.forEach(function(row) {
+            var name = row.cells[1]?.innerText.toLowerCase() || "";
+            var id = row.cells[0]?.innerText || "";
+            var status = row.getAttribute("data-status") || "";
+            
+            var matchesSearch = name.includes(searchValue) || id.includes(searchValue);
+            var matchesStatus = statusValue === "all" || status === statusValue;
+            
+            row.style.display = matchesSearch && matchesStatus ? "" : "none";
+        });
+    }
+
+    document.getElementById("searchInput").addEventListener("keyup", filterTable);
+    document.getElementById("statusFilter").addEventListener("change", filterTable);
+</script>

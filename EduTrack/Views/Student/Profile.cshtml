@@ -1,0 +1,348 @@
+﻿@model EduTrack.Models.Student
+@{
+    ViewData["Title"] = "Student Profile - " + Model.FirstName + " " + Model.LastName;
+
+    // Cast ViewBag data to proper types
+    var gradesList = ViewBag.Grades as List<EduTrack.Models.Grade> ?? new List<EduTrack.Models.Grade>();
+    var enrollments = ViewBag.Enrollments as IEnumerable<dynamic> ?? new List<dynamic>();
+    var attendances = ViewBag.Attendances as List<EduTrack.Models.AttendanceStudent> ?? new List<EduTrack.Models.AttendanceStudent>();
+    var conductRecords = ViewBag.ConductRecords as List<EduTrack.Models.ConductRecord> ?? new List<EduTrack.Models.ConductRecord>();
+    var healthRecords = ViewBag.HealthRecords as List<EduTrack.Models.HealthRecord> ?? new List<EduTrack.Models.HealthRecord>();
+}
+
+<style>
+    .info-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+        .info-card h5 {
+            color: #2c7da0;
+            border-left: 3px solid #2c7da0;
+            padding-left: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+    .stat-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+    }
+
+    .grade-excellent {
+        background: #28a745;
+        color: white;
+    }
+
+    .grade-passed {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .grade-failed {
+        background: #dc3545;
+        color: white;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-0">@Model.FirstName @Model.LastName</h3>
+                            <p class="mb-0 opacity-75">Student ID: @Model.StudentID</p>
+                        </div>
+                        <div>
+                            <span class="badge bg-light text-dark fs-6">@Model.Status</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column - Personal Info & Enrollment -->
+        <div class="col-md-4">
+            <!-- Personal Information -->
+            <div class="info-card">
+                <h5><i class="fas fa-user me-2"></i>Personal Information</h5>
+                <table class="table table-sm">
+                    <tr><td class="text-muted">Full Name</td><td><strong>@Model.FirstName @Model.LastName</strong></td></tr>
+                    <tr><td class="text-muted">Date of Birth</td><td>@(Model.DateOfBirth?.ToString("MMMM dd, yyyy") ?? "N/A")</td></tr>
+                    <tr><td class="text-muted">Gender</td><td>@Model.Gender</td></tr>
+                    <tr><td class="text-muted">Address</td><td>@Model.Address</td></tr>
+                    <tr><td class="text-muted">Status</td><td>@Model.Status</td></tr>
+                </table>
+            </div>
+
+            <!-- Current Enrollment -->
+            <div class="info-card">
+                <h5><i class="fas fa-book-open me-2"></i>Current Enrollment</h5>
+                @if (enrollments.Any())
+                {
+                    foreach (var enrollment in enrollments)
+                    {
+                        <div class="mb-2">
+                            <strong>@enrollment.GradeLevel?.GradeName</strong>
+                            <br />
+                            <small class="text-muted">School Year: @enrollment.SchoolYear</small>
+                            <br />
+                            <small class="text-muted">Section: @(enrollment.Section?.SectionName ?? "Not Assigned")</small>
+                            <br />
+                            <small class="text-muted">Enrollment Type: @enrollment.EnrollmentType</small>
+                            <br />
+                            <small class="text-muted">Payment Status: @enrollment.PaymentStatus</small>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No active enrollment</p>
+                }
+            </div>
+
+            <!-- Billing Summary -->
+            <div class="info-card">
+                <h5><i class="fas fa-coins me-2"></i>Billing Summary</h5>
+                <table class="table table-sm">
+                    <tr><td class="text-muted">Total Billed</td><td><strong>₱@ViewBag.TotalBilled?.ToString("N2")</strong></td></tr>
+                    <tr><td class="text-muted">Total Paid</td><td>₱@ViewBag.TotalPaid?.ToString("N2")</td></tr>
+                    <tr><td class="text-muted">Outstanding Balance</td><td class="text-danger fw-bold">₱@ViewBag.OutstandingBalance?.ToString("N2")</td></tr>
+                </table>
+                <a href="@Url.Action("Billing", "Student", new { id = Model.StudentID })" class="btn btn-sm btn-outline-primary w-100">View Full Billing History</a>
+            </div>
+        </div>
+
+        <!-- Right Column - Academic & Performance -->
+        <div class="col-md-8">
+            <!-- Grades Summary -->
+            <div class="info-card">
+                <h5><i class="fas fa-chart-line me-2"></i>Academic Performance</h5>
+                @if (gradesList.Any())
+                {
+                    // Group grades by subject
+                    var subjects = gradesList
+                        .GroupBy(g => g.Class?.Subject?.SubjectName ?? "Unknown Subject")
+                        .Select(g => new
+                        {
+                            Subject = g.Key,
+                            Q1 = g.Where(x => x.Quarter == 1).Select(x => x.QuarterlyAverage ?? 0).FirstOrDefault(),
+                            Q2 = g.Where(x => x.Quarter == 2).Select(x => x.QuarterlyAverage ?? 0).FirstOrDefault(),
+                            Q3 = g.Where(x => x.Quarter == 3).Select(x => x.QuarterlyAverage ?? 0).FirstOrDefault(),
+                            Q4 = g.Where(x => x.Quarter == 4).Select(x => x.QuarterlyAverage ?? 0).FirstOrDefault(),
+                            Average = g.Average(x => x.QuarterlyAverage ?? 0)
+                        })
+                        .ToList();
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Q1</th>
+                                    <th>Q2</th>
+                                    <th>Q3</th>
+                                    <th>Q4</th>
+                                    <th>Average</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var subject in subjects)
+                                {
+                                    var avgClass = subject.Average >= 90 ? "grade-excellent" : (subject.Average >= 75 ? "grade-passed" : "grade-failed");
+                                    <tr>
+                                        <td><strong>@subject.Subject</strong></td>
+                                        <td>@(subject.Q1 > 0 ? subject.Q1.ToString("F1") + "%" : "-")</td>
+                                        <td>@(subject.Q2 > 0 ? subject.Q2.ToString("F1") + "%" : "-")</td>
+                                        <td>@(subject.Q3 > 0 ? subject.Q3.ToString("F1") + "%" : "-")</td>
+                                        <td>@(subject.Q4 > 0 ? subject.Q4.ToString("F1") + "%" : "-")</td>
+                                        <td><span class="stat-badge @avgClass">@subject.Average.ToString("F1")%</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-2 text-end">
+                        <strong>Overall Average:</strong>
+                        @{
+                            var overallAvg = subjects.Any() ? subjects.Average(s => s.Average) : 0;
+                            var overallClass = overallAvg >= 90 ? "grade-excellent" : (overallAvg >= 75 ? "grade-passed" : "grade-failed");
+                        }
+                        <span class="stat-badge @overallClass">@overallAvg.ToString("F1")%</span>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No grades available yet.</p>
+                }
+            </div>
+
+            <!-- Attendance Summary -->
+            <div class="info-card">
+                <h5><i class="fas fa-calendar-check me-2"></i>Attendance Summary</h5>
+                <div class="row text-center mb-3">
+                    <div class="col-3">
+                        <div class="alert alert-success mb-0">
+                            <h5>Present</h5>
+                            <h3>@ViewBag.PresentCount</h3>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="alert alert-danger mb-0">
+                            <h5>Absent</h5>
+                            <h3>@ViewBag.AbsentCount</h3>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="alert alert-warning mb-0">
+                            <h5>Late</h5>
+                            <h3>@ViewBag.LateCount</h3>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="alert alert-info mb-0">
+                            <h5>Rate</h5>
+                            <h3>@ViewBag.AttendancePercentage.ToString("F0")%</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var att in attendances)
+                            {
+                                <tr>
+                                    <td>@att.Date.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        @if (att.Status == "Present")
+                                        {
+                                            <span class="badge bg-success">Present</span>
+                                        }
+                                        else if (att.Status == "Absent")
+                                        {
+
+                                            <span class="badge bg-danger">Absent</span>
+                                        }
+                                        else if (att.Status == "Late")
+                                        {
+
+                                            <span class="badge bg-warning text-dark">Late</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span class="badge bg-info">Excused</span>
+                                        }
+                                    </td>
+                                    <td>@att.Remarks</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Conduct Records -->
+            <div class="info-card">
+                <h5><i class="fas fa-clipboard-list me-2"></i>Conduct Records</h5>
+                @if (conductRecords.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Description</th>
+                                    <th>Action Taken</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var conduct in conductRecords)
+                                {
+                                    <tr>
+                                        <td>@conduct.Date.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            @if (conduct.Type == "Positive")
+                                            {
+                                                <span class="badge bg-success">Positive</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Negative</span>
+                                            }
+                                        </td>
+                                        <td>@conduct.Description</td>
+                                        <td>@conduct.ActionTaken</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No conduct records found.</p>
+                }
+            </div>
+
+            <!-- Health Records -->
+            <div class="info-card">
+                <h5><i class="fas fa-notes-medical me-2"></i>Health Records</h5>
+                @if (healthRecords.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Visit Type</th>
+                                    <th>Description</th>
+                                    <th>Diagnosis</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var health in healthRecords)
+                                {
+                                    <tr>
+                                        <td>@health.Date.ToString("MMM dd, yyyy")</td>
+                                        <td>@health.VisitType</td>
+                                        <td>@health.Description</td>
+                                        <td>@health.Diagnosis</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No health records found.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-12">
+            <a asp-action="Index" class="btn btn-secondary">Back to Students</a>
+            <a asp-action="Update" asp-route-id="@Model.StudentID" class="btn btn-warning">Edit Student</a>
+        </div>
+    </div>
+</div>

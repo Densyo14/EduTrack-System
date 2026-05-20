@@ -1,0 +1,585 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<style>
+    /* Professional Color Scheme - Blue/Green/White (No Yellow) */
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        transition: transform 0.2s, box-shadow 0.2s;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        }
+
+        .stat-card.blue {
+            border-left: 4px solid #0d6efd;
+        }
+
+        .stat-card.green {
+            border-left: 4px solid #198754;
+        }
+
+        .stat-card.teal {
+            border-left: 4px solid #20c997;
+        }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.2;
+        position: absolute;
+        right: 15px;
+        bottom: 15px;
+    }
+
+    .stat-title {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #6c757d;
+        margin-bottom: 5px;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .btn-create-staff {
+        background: linear-gradient(135deg, #198754, #0d6efd);
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 30px;
+        transition: all 0.2s;
+    }
+
+        .btn-create-staff:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(13,110,253,0.3);
+            color: white;
+        }
+
+    .btn-search-staff {
+        background: linear-gradient(135deg, #0d6efd, #0a58ca);
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 30px;
+        transition: all 0.2s;
+    }
+
+        .btn-search-staff:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(13,110,253,0.3);
+            color: white;
+        }
+
+    .table thead th {
+        background: linear-gradient(135deg, #0d6efd, #0a58ca);
+        color: white;
+        font-weight: 500;
+        border: none;
+    }
+
+    .staff-row {
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+        .staff-row:hover {
+            background: #f0f7ff;
+        }
+
+    .modal-header.bg-search {
+        background: linear-gradient(135deg, #0d6efd, #0a58ca);
+    }
+
+    .modal-header.bg-details {
+        background: linear-gradient(135deg, #198754, #157347);
+    }
+
+    .detail-label {
+        font-weight: 600;
+        color: #495057;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .detail-value {
+        font-size: 1rem;
+        color: #2c3e50;
+        padding: 8px 12px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    .search-highlight {
+        background-color: #cfe2ff !important;
+        font-weight: 500;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-tachometer-alt me-2" style="color: #0d6efd;"></i>Admin Dashboard</h2>
+                <div>
+                    <button class="btn btn-search-staff me-2" data-bs-toggle="modal" data-bs-target="#searchStaffModal">
+                        <i class="fas fa-search me-2"></i> Search Staff
+                    </button>
+                    <button class="btn btn-create-staff" data-bs-toggle="modal" data-bs-target="#createStaffModal">
+                        <i class="fas fa-user-plus me-2"></i> Create New Staff
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card blue">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-title">Total Users</div>
+                <div class="stat-value">@ViewBag.TotalUsers</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card green">
+                <div class="stat-icon"><i class="fas fa-user-check"></i></div>
+                <div class="stat-title">Active Users</div>
+                <div class="stat-value">@ViewBag.ActiveUsers</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card teal">
+                <div class="stat-icon"><i class="fas fa-tags"></i></div>
+                <div class="stat-title">System Roles</div>
+                <div class="stat-value">@ViewBag.TotalRoles</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header" style="background: linear-gradient(135deg, #0d6efd, #0a58ca); color: white;">
+                    <i class="fas fa-history me-2"></i> Recent System Logs
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>User</th>
+                                    <th>Action</th>
+                                    <th>IP Address</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var log in ViewBag.RecentLogs)
+                                {
+                                    <tr>
+                                        <td>@log.Timestamp.ToString("MMM dd, HH:mm:ss")</td>
+                                        <td>@log.User?.Username</td>
+                                        <td>@log.Action</td>
+                                        <td>@log.IPAddress</td>
+                                        <td>@log.Details</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Staff Modal -->
+<div class="modal fade" id="searchStaffModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-search text-white">
+                <h5 class="modal-title"><i class="fas fa-search me-2"></i>Search Staff</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <input type="text" id="searchStaffInput" class="form-control form-control-lg"
+                               placeholder="🔍 Search by name, role, username, or email..." autocomplete="off">
+                    </div>
+                    <div class="col-md-4">
+                        <select id="roleFilter" class="form-select form-select-lg">
+                            <option value="">All Roles</option>
+                            <option value="Teacher">Teacher</option>
+                            <option value="Guidance">Guidance Counselor</option>
+                            <option value="Nurse">Clinic Nurse</option>
+                            <option value="Accountant">Accountant</option>
+                            <option value="Registrar">Registrar</option>
+                            <option value="Cashier">Cashier</option>
+                            <option value="Principal">Principal</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-hover" id="staffSearchTable">
+                        <thead style="position: sticky; top: 0; z-index: 10;">
+                            <tr style="background: linear-gradient(135deg, #0d6efd, #0a58ca);">
+                                <th style="color: white;">Staff ID</th>
+                                <th style="color: white;">Full Name</th>
+                                <th style="color: white;">Role</th>
+                                <th style="color: white;">Username</th>
+                                <th style="color: white;">Email</th>
+                                <th style="color: white;">Hire Date</th>
+                                <th style="color: white;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="staffSearchResults">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-5">
+                                    <i class="fas fa-search fa-3x mb-2 d-block"></i>
+                                    Type to search staff...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Staff Details Modal -->
+<div class="modal fade" id="viewStaffModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-details text-white">
+                <h5 class="modal-title"><i class="fas fa-user-circle me-2"></i>Staff Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="staffDetailsContent">
+                <!-- Content dynamically populated -->
+                <div class="text-center py-5">
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Staff Modal -->
+<div class="modal fade" id="createStaffModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #198754, #157347); color: white;">
+                <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Create New Staff</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createStaffForm" asp-action="CreateStaff" asp-controller="Admin" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">First Name</label>
+                                <input type="text" name="FirstName" class="form-control" required placeholder="Enter first name" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" name="LastName" class="form-control" required placeholder="Enter last name" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Staff Role</label>
+                                <select name="StaffRole" class="form-select" required>
+                                    <option value="">-- Select Role --</option>
+                                    <option value="Teacher">Teacher</option>
+                                    <option value="Guidance">Guidance Counselor</option>
+                                    <option value="Nurse">Clinic Nurse</option>
+                                    <option value="Accountant">Accountant</option>
+                                    <option value="Registrar">Registrar</option>
+                                    <option value="Cashier">Cashier</option>
+                                    <option value="Principal">Principal</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Hire Date</label>
+                                <input type="date" name="HireDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Username (for login)</label>
+                                <input type="text" name="Username" class="form-control" required placeholder="e.g., teacher_john" />
+                                <small class="text-muted">Will be used to log into the system</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="Email" class="form-control" required placeholder="staff@edutrack.edu" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Default password will be set to <strong>password</strong>. Staff can change it after first login.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success" form="createStaffForm">
+                    <i class="fas fa-save me-1"></i> Create Staff
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Search Staff functionality
+    let searchTimeout;
+    let allStaff = [];
+
+    const searchInput = document.getElementById('searchStaffInput');
+    const roleFilter = document.getElementById('roleFilter');
+    const resultsBody = document.getElementById('staffSearchResults');
+
+    // Load all staff when search modal opens
+    document.getElementById('searchStaffModal').addEventListener('show.bs.modal', function () {
+        if (allStaff.length === 0) {
+            loadAllStaff();
+        }
+    });
+
+    function loadAllStaff() {
+        resultsBody.innerHTML = '<tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary"></div><br>Loading staff data...</td></tr>';
+
+        fetch('/Admin/GetAllStaff')
+            .then(response => response.json())
+            .then(data => {
+                allStaff = data;
+                displayStaffResults(allStaff);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultsBody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-5">Error loading staff data. Please try again.</td></tr>';
+            });
+    }
+
+    function displayStaffResults(staff) {
+        if (!staff || staff.length === 0) {
+            resultsBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-5"><i class="fas fa-user-slash fa-3x mb-2 d-block"></i>No staff found</td></tr>';
+            return;
+        }
+
+        const searchTerm = searchInput.value.toLowerCase();
+
+        resultsBody.innerHTML = staff.map(s => {
+            // Highlight matching text
+            let fullName = `${s.firstName} ${s.lastName}`;
+            let displayName = fullName;
+            let displayRole = s.staffRole;
+            let displayUsername = s.username || '—';
+            let displayEmail = s.email || '—';
+
+            if (searchTerm && searchTerm.length > 0) {
+                const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                displayName = fullName.replace(regex, '<span class="search-highlight">$1</span>');
+                displayRole = s.staffRole.replace(regex, '<span class="search-highlight">$1</span>');
+                displayUsername = (s.username || '—').replace(regex, '<span class="search-highlight">$1</span>');
+                displayEmail = (s.email || '—').replace(regex, '<span class="search-highlight">$1</span>');
+            }
+
+            return `
+                    <tr class="staff-row" data-staff-id="${s.staffId}">
+                        <td>${s.staffId}</td>
+                        <td>${displayName}</td>
+                        <td><span class="badge" style="background: linear-gradient(135deg, #0d6efd, #0a58ca);">${displayRole}</span></td>
+                        <td>${displayUsername}</td>
+                        <td>${displayEmail}</td>
+                        <td>${s.hireDate ? new Date(s.hireDate).toLocaleDateString() : '—'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary view-staff-btn" data-staff-id="${s.staffId}" data-bs-toggle="modal" data-bs-target="#viewStaffModal">
+                                <i class="fas fa-eye me-1"></i> View Details
+                            </button>
+                        </td>
+                    </tr>
+                `;
+        }).join('');
+
+        // Add click handlers for view buttons
+        document.querySelectorAll('.view-staff-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const staffId = this.getAttribute('data-staff-id');
+                loadStaffDetails(staffId);
+            });
+        });
+
+        // Add click handler for row click
+        document.querySelectorAll('.staff-row').forEach(row => {
+            row.addEventListener('click', function (e) {
+                if (!e.target.closest('.view-staff-btn')) {
+                    const staffId = this.getAttribute('data-staff-id');
+                    loadStaffDetails(staffId);
+                    const viewModal = new bootstrap.Modal(document.getElementById('viewStaffModal'));
+                    viewModal.show();
+                }
+            });
+        });
+    }
+
+    function filterStaff() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const roleValue = roleFilter.value;
+
+        let filtered = allStaff;
+
+        if (searchTerm) {
+            filtered = filtered.filter(s =>
+                (s.firstName + ' ' + s.lastName).toLowerCase().includes(searchTerm) ||
+                s.staffRole.toLowerCase().includes(searchTerm) ||
+                (s.username || '').toLowerCase().includes(searchTerm) ||
+                (s.email || '').toLowerCase().includes(searchTerm)
+            );
+        }
+
+        if (roleValue) {
+            filtered = filtered.filter(s => s.staffRole === roleValue);
+        }
+
+        displayStaffResults(filtered);
+    }
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(filterStaff, 300);
+    });
+
+    roleFilter.addEventListener('change', filterStaff);
+
+    function loadStaffDetails(staffId) {
+        const detailsContent = document.getElementById('staffDetailsContent');
+        detailsContent.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-success" role="status"></div><br>Loading staff details...</div>';
+
+        fetch(`/Admin/GetStaffDetails?staffId=${staffId}`)
+            .then(response => response.json())
+            .then(s => {
+                detailsContent.innerHTML = `
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="detail-label"><i class="fas fa-user me-2"></i>Full Name</div>
+                                <div class="detail-value">${s.firstName} ${s.lastName}</div>
+
+                                <div class="detail-label"><i class="fas fa-briefcase me-2"></i>Role</div>
+                                <div class="detail-value"><span class="badge" style="background: linear-gradient(135deg, #198754, #0d6efd);">${s.staffRole}</span></div>
+
+                                <div class="detail-label"><i class="fas fa-calendar me-2"></i>Hire Date</div>
+                                <div class="detail-value">${s.hireDate ? new Date(s.hireDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</div>
+
+                                <div class="detail-label"><i class="fas fa-id-card me-2"></i>Staff ID</div>
+                                <div class="detail-value">#${s.staffId}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-label"><i class="fas fa-user-circle me-2"></i>Account Status</div>
+                                <div class="detail-value">
+                                    ${s.user ? `<span class="badge bg-success"><i class="fas fa-check-circle me-1"></i> Active</span>
+                                    <small class="text-muted d-block mt-2">Username: ${s.user.username}</small>` :
+                        `<span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i> No Account Linked</span>`}
+                                </div>
+
+                                <div class="detail-label"><i class="fas fa-envelope me-2"></i>Email Address</div>
+                                <div class="detail-value">${s.email || '<span class="text-muted">— Not assigned —</span>'}</div>
+
+                                ${s.user ? `
+                                <div class="detail-label"><i class="fas fa-key me-2"></i>User ID</div>
+                                <div class="detail-value">#${s.user.userId}</div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="alert alert-info mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Additional Information</strong><br>
+                            This staff member was created in the EduTrack system. To modify permissions or reset password, please go to User Management.
+                        </div>
+                    `;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                detailsContent.innerHTML = '<div class="text-center text-danger py-5"><i class="fas fa-exclamation-triangle fa-3x mb-2 d-block"></i>Error loading staff details. Please try again.</div>';
+            });
+    }
+
+    // Create Staff Form Submission
+    document.getElementById('createStaffForm')?.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const form = this;
+        const formData = new FormData(form);
+
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + data.message);
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('createStaffModal'));
+                    modal.hide();
+                    form.reset();
+                    location.reload();
+                } else {
+                    alert('❌ Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ An error occurred while creating staff.');
+            });
+    });
+</script>

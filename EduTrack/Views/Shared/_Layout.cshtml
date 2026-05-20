@@ -1,0 +1,393 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - EduTrack</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/site.css" />
+    <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background: #f4f6f9;
+            }
+
+            /* TOP NAVBAR */
+            .top-navbar {
+                background: linear-gradient(135deg, #2c7da0, #1f5068);
+                padding: 0.75rem 2rem;
+                position: sticky;
+                top: 0;
+                z-index: 1000;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            }
+
+            .navbar-brand {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                color: white;
+                text-decoration: none;
+                font-weight: 700;
+                font-size: 1.3rem;
+            }
+
+                .navbar-brand img {
+                    height: 40px;
+                    width: auto;
+                }
+
+            .navbar-menu {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            .nav-links {
+                display: flex;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+
+            .nav-item {
+                position: relative;
+            }
+
+            .nav-link {
+                color: rgba(255,255,255,0.9);
+                text-decoration: none;
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+                transition: all 0.2s ease;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 0.85rem;
+                font-weight: 500;
+            }
+
+                .nav-link:hover {
+                    background: rgba(255,255,255,0.15);
+                    color: white;
+                }
+
+            .dropdown-menu {
+                background: white;
+                border: none;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+                padding: 0.5rem 0;
+                min-width: 220px;
+            }
+
+            .dropdown-item {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.85rem;
+                transition: all 0.2s;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+                .dropdown-item:hover {
+                    background: #eef2ff;
+                    color: #2c7da0;
+                }
+
+            .dropdown-header {
+                font-size: 0.7rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                color: #6c757d;
+                padding: 0.5rem 1.2rem;
+            }
+
+            .user-info {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                background: rgba(255,255,255,0.15);
+                padding: 0.4rem 1rem;
+                border-radius: 40px;
+            }
+
+                .user-info i {
+                    font-size: 1.2rem;
+                }
+
+            .user-name {
+                font-weight: 600;
+                font-size: 0.85rem;
+                color: white;
+            }
+
+            .user-role {
+                font-size: 0.7rem;
+                opacity: 0.8;
+                color: white;
+            }
+
+            /* MAIN CONTENT */
+            .main-content {
+                padding: 20px 30px;
+                min-height: 100vh;
+            }
+
+            /* TOP BAR */
+            .top-bar {
+                background: white;
+                padding: 12px 24px;
+                border-radius: 12px;
+                margin-bottom: 24px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            }
+
+            .footer {
+                text-align: center;
+                padding: 20px;
+                background: white;
+                margin-top: 30px;
+                border-radius: 12px;
+                color: #6c757d;
+                font-size: 0.8rem;
+            }
+
+            /* Responsive */
+            @@media (max-width: 992px) {
+                .navbar-menu {
+                    flex-direction: column;
+                    gap: 10px;
+                }
+
+                .nav-links {
+                    justify-content: center;
+                }
+
+                .top-navbar {
+                    padding: 0.75rem 1rem;
+                }
+            }
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAVBAR -->
+    <nav class="top-navbar">
+        <div class="navbar-menu">
+            <!-- Logo -->
+            <a href="@Url.Action("Index", "Home")" class="navbar-brand">
+                <img src="/images/LogoIt15.png" alt="EduTrack Logo" onerror="this.src='https://via.placeholder.com/40?text=E'" />
+                <span>EduTrack</span>
+            </a>
+
+            <!-- Navigation Links -->
+            <div class="nav-links">
+                <!-- Dashboard -->
+                <a href="@Url.Action("Index", "Home")" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+
+                <!-- Student Management Dropdown -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal" || Context.Session.GetString("Role") == "Registrar")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="studentDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-graduate"></i> Students
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="studentDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("Index", "Student")"><i class="fas fa-users"></i> All Students</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Index", "Enrollment")"><i class="fas fa-book-open"></i> Enrollments</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Index", "SectionAssignment")"><i class="fas fa-users"></i> Assign Sections</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- Faculty Management Dropdown -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="facultyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-chalkboard-teacher"></i> Faculty
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="facultyDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("Sections", "TeacherAssignment")"><i class="fas fa-layer-group"></i> Manage Sections</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Index", "TeacherAssignment")"><i class="fas fa-chalkboard-teacher"></i> Teacher Assignments</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- Attendance Dropdown -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal" || Context.Session.GetString("Role") == "Teacher")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="attendanceDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-calendar-check"></i> Attendance
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="attendanceDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("Staff", "Attendance")"><i class="fas fa-clock"></i> Staff Attendance</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("AttendanceSummary", "TeacherGrade")"><i class="fas fa-chart-line"></i> Attendance Summary</a></li>
+                            @if (Context.Session.GetString("Role") == "Teacher")
+                            {
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="@Url.Action("MyAttendance", "Attendance")"><i class="fas fa-fingerprint"></i> Clock In/Out</a></li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <!-- Academics Dropdown -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal" || Context.Session.GetString("Role") == "Teacher")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="academicsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-book-open"></i> Academics
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="academicsDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("MyClasses", "TeacherGrade")"><i class="fas fa-chalkboard"></i> My Classes</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("RecordAttendance", "TeacherGrade")"><i class="fas fa-calendar-check"></i> Record Attendance</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li class="dropdown-header">Grading</li>
+                            <li><a class="dropdown-item" href="@Url.Action("ManageQuizzes", "TeacherGrade")"><i class="fas fa-pencil-alt"></i> Quizzes</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("ManageAssignments", "TeacherGrade")"><i class="fas fa-book"></i> Assignments</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("ManageExams", "TeacherGrade")"><i class="fas fa-file-alt"></i> Exams</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("ManageActivities", "TeacherGrade")"><i class="fas fa-users"></i> Activities</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("ManagePerformanceTasks", "TeacherGrade")"><i class="fas fa-project-diagram"></i> Performance Tasks</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- Student Welfare Dropdown (Teachers see Conduct only, NOT Health) -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal" || Context.Session.GetString("Role") == "Guidance" || Context.Session.GetString("Role") == "Teacher")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="welfareDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-heart"></i> Welfare
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="welfareDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("Index", "Conduct")"><i class="fas fa-clipboard-list"></i> Conduct Records</a></li>
+                            @if (Context.Session.GetString("Role") != "Teacher")
+                            {
+                                <li><a class="dropdown-item" href="@Url.Action("Index", "Health")"><i class="fas fa-notes-medical"></i> Health Records</a></li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <!-- Financial Dropdown (Teachers should NOT see this) -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal" || Context.Session.GetString("Role") == "Cashier" || Context.Session.GetString("Role") == "Accounting")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="financialDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-coins"></i> Financial
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="financialDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("Dashboard", "Billing")"><i class="fas fa-chart-line"></i> Financial Dashboard</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Index", "Billing")"><i class="fas fa-coins"></i> Student Billings</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Expenses", "Billing")"><i class="fas fa-shopping-cart"></i> Expenses</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- Reports Dropdown (Only Admin/Principal) -->
+                @if (Context.Session.GetString("Role") == "Admin" || Context.Session.GetString("Role") == "Principal")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="reportsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-chart-pie"></i> Reports
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="reportsDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("ExecutiveSummary", "Report")"><i class="fas fa-chart-pie"></i> Executive Summary</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("FinancialReport", "Billing")"><i class="fas fa-file-alt"></i> Financial Report</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- System Admin Dropdown -->
+                @if (Context.Session.GetString("Role") == "Admin")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="systemDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-cog"></i> System
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="systemDropdown">
+                            <li><a class="dropdown-item" href="@Url.Action("Users", "Admin")"><i class="fas fa-users"></i> User Management</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("SystemLogs", "Admin")"><i class="fas fa-history"></i> System Logs</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("SchoolYearSettings", "Attendance")"><i class="fas fa-calendar-alt"></i> School Calendar</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- Parent/Student Portal -->
+                @if (Context.Session.GetString("Role") == "Student")
+                {
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="parentDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-child"></i> My Child
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="parentDropdown">
+                            
+                            <li><a class="dropdown-item" href="@Url.Action("Grades", "Student")"><i class="fas fa-chart-line"></i> Grades</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Attendance", "Student")"><i class="fas fa-calendar-check"></i> Attendance</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Conduct", "Student")"><i class="fas fa-clipboard-list"></i> Conduct</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Health", "Student")"><i class="fas fa-notes-medical"></i> Health</a></li>
+                            <li><a class="dropdown-item" href="@Url.Action("Billing", "Student")"><i class="fas fa-coins"></i> Billing</a></li>
+                        </ul>
+                    </div>
+                }
+
+                <!-- Logout -->
+                <a href="@Url.Action("Logout", "Account")" class="nav-link">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+
+            <!-- User Info -->
+            <div class="user-info">
+                <i class="fas fa-user-circle"></i>
+                <div>
+                    <div class="user-name">@Context.Session.GetString("Username")</div>
+                    <div class="user-role">@Context.Session.GetString("Role")</div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="top-bar">
+            <div>
+                <i class="fas fa-graduation-cap"></i> EduTrack Elementary
+                <small class="ms-2">@DateTime.Now.ToString("yyyy-MM-dd")</small>
+            </div>
+            <div>
+                <span class="badge bg-light text-dark">School Year: 2025-2026</span>
+            </div>
+        </div>
+
+        @RenderBody()
+
+        <footer class="footer">
+            EduTrack © @DateTime.Now.Year - Elementary School Management System
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,155 @@
+﻿@{
+    ViewData["Title"] = "Student Attendance";
+    var today = ViewBag.Today as DateTime? ?? DateTime.Today;
+    var allStudents = ViewBag.AllStudents as IEnumerable<dynamic> ?? new List<dynamic>();
+    var attendances = ViewBag.Attendances as List<EduTrack.Models.AttendanceStudent> ?? new List<EduTrack.Models.AttendanceStudent>();
+    
+    // Fixed: Proper null handling for DateTime
+    DateTime minDate = DateTime.Today.AddMonths(-1);
+    DateTime maxDate = DateTime.Today.AddMonths(1);
+    
+    if (ViewBag.MinDate != null)
+    {
+        minDate = (DateTime)ViewBag.MinDate;
+    }
+    if (ViewBag.MaxDate != null)
+    {
+        maxDate = (DateTime)ViewBag.MaxDate;
+    }
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Student Attendance</h4>
+                    <div>
+                        <a href="@Url.Action("Student", new { date = today.AddDays(-1) })" class="btn btn-sm btn-light me-2">
+                            <i class="fas fa-chevron-left"></i> Previous Day
+                        </a>
+                        <span class="badge bg-light text-dark me-2">@today.ToString("MMMM dd, yyyy")</span>
+                        <a href="@Url.Action("Student", new { date = today.AddDays(1) })" class="btn btn-sm btn-light me-2">
+                            Next Day <i class="fas fa-chevron-right"></i>
+                        </a>
+                        <a href="@Url.Action("Student", new { date = DateTime.Today })" class="btn btn-sm btn-warning">
+                            <i class="fas fa-calendar-day"></i> Today
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Date Picker -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Jump to Date:</label>
+                            <input type="date" id="datePicker" class="form-control" value="@today.ToString("yyyy-MM-dd")" 
+                                   min="@minDate.ToString("yyyy-MM-dd")" max="@maxDate.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-primary" onclick="goToDate()">Go</button>
+                        </div>
+                    </div>
+
+                    @if (ViewBag.IsHoliday == true)
+                    {
+                        <div class="alert alert-warning">
+                            <i class="fas fa-umbrella-beach me-2"></i>
+                            <strong>Holiday:</strong> @ViewBag.HolidayName - No classes today.
+                        </div>
+                    }
+
+                    <!-- Statistics Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="alert alert-success text-center">
+                                <h5>Present</h5>
+                                <h3>@ViewBag.PresentCount</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="alert alert-danger text-center">
+                                <h5>Absent</h5>
+                                <h3>@ViewBag.AbsentCount</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="alert alert-warning text-center">
+                                <h5>Late</h5>
+                                <h3>@ViewBag.LateCount</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="alert alert-info text-center">
+                                <h5>Excused</h5>
+                                <h3>@ViewBag.ExcusedCount</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var student in allStudents)
+                                {
+                                    var attendance = attendances.FirstOrDefault(a => a.StudentID == student.StudentID);
+                                    <tr>
+                                        <td>@student.FullName</td>
+                                        <td>
+                                            <select id="status_@student.StudentID" class="form-select">
+                                                <option value="Present" selected="@(attendance?.Status == "Present")">Present</option>
+                                                <option value="Absent" selected="@(attendance?.Status == "Absent")">Absent</option>
+                                                <option value="Late" selected="@(attendance?.Status == "Late")">Late</option>
+                                                <option value="Excused" selected="@(attendance?.Status == "Excused")">Excused</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="text" id="remarks_@student.StudentID" class="form-control" value="@(attendance?.Remarks ?? "")" placeholder="Optional remarks" />
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary" onclick="saveAttendance(@student.StudentID, '@today.ToString("yyyy-MM-dd")')">
+                                                <i class="fas fa-save"></i> Save
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function saveAttendance(studentId, date) {
+        var status = document.getElementById('status_' + studentId).value;
+        var remarks = document.getElementById('remarks_' + studentId).value;
+        
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = '@Url.Action("RecordStudent", "Attendance")';
+        form.innerHTML = '<input type="hidden" name="studentId" value="' + studentId + '">' +
+                        '<input type="hidden" name="status" value="' + status + '">' +
+                        '<input type="hidden" name="remarks" value="' + remarks + '">' +
+                        '<input type="hidden" name="date" value="' + date + '">';
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function goToDate() {
+        var date = document.getElementById('datePicker').value;
+        if (date) {
+            window.location.href = '@Url.Action("Student", "Attendance")?date=' + date;
+        }
+    }
+</script>

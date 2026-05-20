@@ -1,0 +1,277 @@
+﻿@{
+    ViewData["Title"] = "Enroll Student";
+    var existingStudents = ViewBag.ExistingStudents as IEnumerable<dynamic> ?? new List<dynamic>();
+    var gradeLevels = ViewBag.GradeLevels as List<EduTrack.Models.GradeLevel>;
+    var currentSchoolYear = ViewBag.CurrentSchoolYear as string ?? "2025-2026";
+}
+
+<style>
+    .form-section {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+        .form-section h5 {
+            color: #2c7da0;
+            margin-bottom: 1rem;
+            border-left: 3px solid #2c7da0;
+            padding-left: 0.75rem;
+        }
+
+    .search-box {
+        position: relative;
+    }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+
+        .search-box input {
+            padding-left: 35px;
+            border-radius: 30px;
+        }
+
+    .student-list {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 0.5rem;
+    }
+
+    .student-item {
+        padding: 8px;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: background 0.2s;
+    }
+
+        .student-item:hover {
+            background: #eef2ff;
+        }
+
+        .student-item.selected {
+            background: #2c7da0;
+            color: white;
+        }
+</style>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-user-graduate me-2"></i>Student Enrollment</h4>
+                    <small>Enroll a new or existing student for the school year</small>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i> @TempData["Success"]
+                            @if (TempData["BillingMessage"] != null)
+                            {
+                                <hr />
+                                <small>@TempData["BillingMessage"]</small>
+                            }
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">@TempData["Error"]</div>
+                    }
+
+                    <form method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="form-section">
+                            <h5><i class="fas fa-calendar-alt me-2"></i>School Year</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">School Year</label>
+                                <input type="text" name="schoolYear" class="form-control" value="@currentSchoolYear" required />
+                                <small class="text-muted">Format: 2025-2026</small>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h5><i class="fas fa-user me-2"></i>Student Information</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Student Type</label>
+                                <select name="studentType" id="studentType" class="form-select" onchange="toggleStudentFields()" required>
+                                    <option value="new">📝 New Student (First time enrolling)</option>
+                                    <option value="existing">👤 Existing Student (Already in system)</option>
+                                </select>
+                            </div>
+
+                            <!-- New Student Fields -->
+                            <div id="newStudentFields">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">First Name</label>
+                                            <input type="text" name="firstName" class="form-control" placeholder="Enter first name" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Last Name</label>
+                                            <input type="text" name="lastName" class="form-control" placeholder="Enter last name" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Date of Birth</label>
+                                            <input type="date" name="dateOfBirth" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Gender</label>
+                                            <select name="gender" class="form-select">
+                                                <option value="Male">Male</option>
+                                                <option value="Female">Female</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Address</label>
+                                    <textarea name="address" class="form-control" rows="2" placeholder="Home address"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Existing Student Fields -->
+                            <div id="existingStudentFields" style="display: none;">
+                                <div class="mb-3">
+                                    <label class="form-label">Search and Select Student</label>
+                                    <div class="search-box">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" id="studentSearch" class="form-control" placeholder="Search by name...">
+                                    </div>
+                                    <div class="student-list" id="studentList">
+                                        @foreach (var student in existingStudents)
+                                        {
+                                            <div class="student-item" data-id="@student.StudentID" data-name="@student.FullName" onclick="selectStudent(this)">
+                                                @student.FullName <span class="badge bg-secondary float-end">@student.Status</span>
+                                            </div>
+                                        }
+                                    </div>
+                                    <input type="hidden" name="existingStudentId" id="selectedStudentId" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h5><i class="fas fa-book-open me-2"></i>Grade Level & Payment</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Grade Level</label>
+                                <select name="gradeLevelId" id="gradeLevelId" class="form-select" required>
+                                    <option value="">-- Select Grade Level --</option>
+                                    @foreach (var grade in gradeLevels)
+                                    {
+                                        <option value="@grade.GradeLevelID">@grade.GradeName</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Total Tuition Fee</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">₱</span>
+                                            <input type="number" name="tuitionAmount" class="form-control" step="0.01" required placeholder="25000.00" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Downpayment (Optional)</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">₱</span>
+                                            <input type="number" name="downpayment" class="form-control" step="0.01" placeholder="0.00" value="0" />
+                                        </div>
+                                        <small class="text-muted">Leave 0 if full payment will be made later</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Next Steps:</strong> After enrollment, the faculty/teacher will assign the student to a section.
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> Enroll Student
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleStudentFields() {
+        var type = document.getElementById("studentType").value;
+        if (type === "new") {
+            document.getElementById("newStudentFields").style.display = "block";
+            document.getElementById("existingStudentFields").style.display = "none";
+            // Make new student fields required
+            document.querySelectorAll("#newStudentFields input, #newStudentFields select, #newStudentFields textarea").forEach(function (el) {
+                if (el.name === "firstName" || el.name === "lastName") {
+                    el.required = true;
+                }
+            });
+        } else {
+            document.getElementById("newStudentFields").style.display = "none";
+            document.getElementById("existingStudentFields").style.display = "block";
+            // Remove required from new student fields
+            document.querySelectorAll("#newStudentFields input, #newStudentFields select, #newStudentFields textarea").forEach(function (el) {
+                el.required = false;
+            });
+        }
+    }
+
+    function filterStudents() {
+        var search = document.getElementById("studentSearch").value.toLowerCase();
+        var items = document.querySelectorAll(".student-item");
+
+        items.forEach(function (item) {
+            var name = item.getAttribute("data-name").toLowerCase();
+            if (name.includes(search)) {
+                item.style.display = "block";
+            } else {
+                item.style.display = "none";
+            }
+        });
+    }
+
+    function selectStudent(element) {
+        document.querySelectorAll(".student-item").forEach(function (item) {
+            item.classList.remove("selected");
+        });
+        element.classList.add("selected");
+        document.getElementById("selectedStudentId").value = element.getAttribute("data-id");
+    }
+
+    // Initialize
+    var studentSearch = document.getElementById("studentSearch");
+    if (studentSearch) {
+        studentSearch.addEventListener("keyup", filterStudents);
+    }
+    toggleStudentFields();
+</script>

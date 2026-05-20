@@ -1,0 +1,54 @@
+﻿@{
+    ViewData["Title"] = "My Child's Grades";
+    var student = ViewBag.Student as EduTrack.Models.Student;
+    var subjects = ViewBag.Subjects as List<dynamic>;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Grades</h4>
+                    <small>@student?.FirstName @student?.LastName</small>
+                </div>
+                <div class="card-body">
+                    @if (subjects != null && subjects.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Quarter 1</th>
+                                        <th>Quarter 2</th>
+                                        <th>Quarter 3</th>
+                                        <th>Quarter 4</th>
+                                        <th>Average</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var subject in subjects)
+                                    {
+                                        <tr>
+                                            <td>@subject.Subject</td>
+                                            <td>@subject.Q1%</td>
+                                            <td>@subject.Q2%</td>
+                                            <td>@subject.Q3%</td>
+                                            <td>@subject.Q4%</td>
+                                            <td><strong>@subject.Average.ToString("F1")%</strong></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">No grades available yet.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

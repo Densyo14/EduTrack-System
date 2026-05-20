@@ -1,0 +1,113 @@
+﻿@{
+    ViewData["Title"] = "Manage Classes";
+    // 'section' is a Razor keyword (used for defining sections). Use a different variable name to avoid parser errors.
+    var sectionModel = ViewBag.Section as EduTrack.Models.Section;
+    var availableSubjects = ViewBag.AvailableSubjects as System.Collections.Generic.List<EduTrack.Models.Subject> ?? new System.Collections.Generic.List<EduTrack.Models.Subject>();
+    var teachers = ViewBag.Teachers as System.Collections.Generic.List<EduTrack.Models.Staff> ?? new System.Collections.Generic.List<EduTrack.Models.Staff>();
+    var existingClasses = ViewBag.ExistingClasses as System.Collections.Generic.List<EduTrack.Models.Class> ?? new System.Collections.Generic.List<EduTrack.Models.Class>();
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-chalkboard-teacher me-2"></i>Manage Classes</h2>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Sections
+        </a>
+    </div>
+
+    <div class="alert alert-info">
+        <strong>Section:</strong> @sectionModel.GradeLevel?.GradeName - Section @sectionModel.SectionName<br />
+        <strong>Adviser:</strong> @(sectionModel.Adviser?.FirstName ?? "Not Assigned") @(sectionModel.Adviser?.LastName ?? "")
+    </div>
+
+    <div class="row">
+        <!-- Add New Class -->
+        <div class="col-md-5">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h4>Assign Teacher to Subject</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-action="AddClass">
+                        <input type="hidden" name="sectionId" value="@sectionModel.SectionID" />
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Subject</label>
+                            <select name="subjectId" class="form-select" required>
+                                <option value="">-- Select Subject --</option>
+                                @foreach (var subject in availableSubjects)
+                                {
+                                    <option value="@subject.SubjectID">@subject.SubjectName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Teacher</label>
+                            <select name="teacherId" class="form-select" required>
+                                <option value="">-- Select Teacher --</option>
+                                @foreach (var teacher in teachers)
+                                {
+                                    <option value="@teacher.StaffID">@teacher.FirstName @teacher.LastName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-plus me-1"></i> Assign Teacher
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Existing Classes -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4>Current Teacher Assignments</h4>
+                </div>
+                <div class="card-body">
+                    @if (existingClasses != null && existingClasses.Count > 0)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Teacher</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var cls in existingClasses)
+                                    {
+                                        <tr>
+                                            <td>@cls.Subject?.SubjectName</td>
+                                            <td>@cls.Teacher?.FirstName @cls.Teacher?.LastName</td>
+                                            <td>
+                                                <form method="post" asp-action="RemoveClass" onsubmit="return confirm('Remove this teacher from this subject?');">
+                                                    <input type="hidden" name="classId" value="@cls.ClassID" />
+                                                    <input type="hidden" name="sectionId" value="@sectionModel.SectionID" />
+                                                    <button type="submit" class="btn btn-danger btn-sm">
+                                                        <i class="fas fa-trash me-1"></i> Remove
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            No teachers assigned yet. Use the form to assign teachers to subjects.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

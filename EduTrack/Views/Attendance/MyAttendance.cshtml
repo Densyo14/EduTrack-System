@@ -1,0 +1,194 @@
+﻿@{
+    ViewData["Title"] = "My Attendance";
+    var today = ViewBag.Today as DateTime? ?? DateTime.Today;
+    var attendance = ViewBag.TodayAttendance as EduTrack.Models.AttendanceStaff;
+    var recentRecords = ViewBag.RecentRecords as List<EduTrack.Models.AttendanceStaff> ?? new List<EduTrack.Models.AttendanceStaff>();
+}
+
+<style>
+    .clock-card {
+        background: linear-gradient(135deg, #2c7da0, #1f5068);
+        border-radius: 24px;
+        padding: 2rem;
+        color: white;
+        text-align: center;
+    }
+
+    .clock-time {
+        font-size: 4rem;
+        font-weight: 700;
+        font-family: monospace;
+    }
+
+    .clock-date {
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+    }
+
+    .btn-clock {
+        padding: 12px 30px;
+        font-size: 1.2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        margin: 0 10px;
+    }
+
+    .btn-clock-in {
+        background-color: #28a745;
+        border: none;
+    }
+
+    .btn-clock-out {
+        background-color: #dc3545;
+        border: none;
+    }
+
+    .btn-clock-in:hover {
+        background-color: #1e7e34;
+    }
+
+    .btn-clock-out:hover {
+        background-color: #bd2130;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 30px;
+        font-weight: 600;
+    }
+
+    .status-present {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .status-late {
+        background-color: #ffc107;
+        color: #2d3e50;
+    }
+</style>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="clock-card">
+                <div class="clock-time" id="currentTime">--:--:--</div>
+                <div class="clock-date">@today.ToString("dddd, MMMM dd, yyyy")</div>
+
+                @if (attendance == null)
+                {
+                    <!-- Not clocked in yet -->
+                    <div class="alert alert-light">
+                        <i class="fas fa-info-circle me-2"></i>
+                        You haven't clocked in today. Please clock in to start your work day.
+                    </div>
+                    <form method="post" asp-action="ClockIn" asp-controller="Attendance">
+                        <button type="submit" class="btn btn-clock btn-clock-in">
+                            <i class="fas fa-fingerprint me-2"></i> Clock In
+                        </button>
+                    </form>
+                }
+                else if (attendance.TimeIn.HasValue && !attendance.TimeOut.HasValue)
+                {
+                    <!-- Clocked in but not out yet -->
+                    var status = attendance.Status == "Late" ? "Late" : "On Time";
+                    var statusClass = attendance.Status == "Late" ? "status-late" : "status-present";
+
+                    <div class="mb-3">
+                        <span class="status-badge @statusClass">
+                            <i class="fas fa-clock me-1"></i> Status: @status
+                        </span>
+                    </div>
+                    <div class="alert alert-light">
+                        <strong>Time In:</strong> @attendance.TimeIn.Value.ToString(@"hh\:mm")<br />
+                        <strong>You are currently logged in.</strong> Don't forget to clock out before leaving.
+                    </div>
+                    <form method="post" asp-action="ClockOut" asp-controller="Attendance">
+                        <button type="submit" class="btn btn-clock btn-clock-out">
+                            <i class="fas fa-sign-out-alt me-2"></i> Clock Out
+                        </button>
+                    </form>
+                }
+                else if (attendance.TimeOut.HasValue && attendance.TimeIn.HasValue)
+                {
+                    <!-- Completed for the day -->
+                    var hours = (attendance.TimeOut.Value - attendance.TimeIn.Value).TotalHours;
+                    <div class="alert alert-light">
+                        <strong>Time In:</strong> @attendance.TimeIn.Value.ToString(@"hh\:mm")<br />
+                        <strong>Time Out:</strong> @attendance.TimeOut.Value.ToString(@"hh\:mm")<br />
+                        <strong>Hours Worked:</strong> @hours.ToString("F1") hours<br />
+                        <strong>Status:</strong> @attendance.Status
+                    </div>
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        You have completed your attendance for today!
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Attendance History -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Attendance History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Time In</th>
+                                    <th>Time Out</th>
+                                    <th>Hours Worked</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var record in recentRecords)
+                                {
+                                    var hours = record.TimeIn.HasValue && record.TimeOut.HasValue
+                                        ? (record.TimeOut.Value - record.TimeIn.Value).TotalHours
+                                        : 0;
+                                    <tr>
+                                        <td>@record.Date.ToString("MMM dd, yyyy")</td>
+                                        <td>@(record.TimeIn.HasValue ? record.TimeIn.Value.ToString(@"hh\:mm") : "-")</td>
+                                        <td>@(record.TimeOut.HasValue ? record.TimeOut.Value.ToString(@"hh\:mm") : "-")</td>
+                                        <td>@(hours > 0 ? hours.ToString("F1") + " hrs" : "-")</td>
+                                        <td>
+                                            @if (record.Status == "Present")
+                                            {
+                                                <span class="badge bg-success">Present</span>
+                                            }
+                                            else if (record.Status == "Late")
+                                            {
+                                                <span class="badge bg-warning text-dark">Late</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Absent</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateClock() {
+        var now = new Date();
+        document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>

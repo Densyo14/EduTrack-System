@@ -1,0 +1,150 @@
+﻿@{
+    ViewData["Title"] = "Financial Dashboard";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Financial Dashboard</h4>
+                    <p class="mb-0">Overview of school finances</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card stat-card blue">
+                <div class="card-body">
+                    <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                    <div class="stat-title">Total Revenue</div>
+                    <div class="stat-value">₱@ViewBag.TotalRevenue</div>
+                    <small class="text-muted">₱@ViewBag.TodayRevenue today</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card orange">
+                <div class="card-body">
+                    <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
+                    <div class="stat-title">Total Expenses</div>
+                    <div class="stat-value">₱@ViewBag.TotalExpenses</div>
+                    <small class="text-muted">₱@ViewBag.TodayExpenses today</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card green">
+                <div class="card-body">
+                    <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="stat-title">Net Income</div>
+                    <div class="stat-value">₱@ViewBag.NetIncome</div>
+                    <small class="text-muted">Outstanding: ₱@ViewBag.OutstandingBalance</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Payments -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-money-bill me-2"></i> Recent Payments
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Student</th>
+                                    <th>Amount</th>
+                                    <th>Receipt #</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentPayments != null && ViewBag.RecentPayments.Count > 0)
+                                {
+                                    @foreach (var payment in ViewBag.RecentPayments)
+                                    {
+                                        <tr>
+                                            <td>@payment.PaymentDate.ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                @if (payment.Billing?.Student != null)
+                                                {
+                                                    @($"{payment.Billing.Student.FirstName} {payment.Billing.Student.LastName}")
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Unknown</span>
+                                                }
+                                            </td>
+                                            <td>₱@payment.AmountPaid.ToString("N2")</td>
+                                            <td>@(payment.ReceiptNumber ?? "-")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <td> colspan="4" class="text-center">No recent payments</td>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <a asp-action="Index" class="btn btn-sm btn-outline-primary">View All Billings</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Expenses -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">
+                    <i class="fas fa-receipt me-2"></i> Recent Expenses
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentExpenses != null && ViewBag.RecentExpenses.Count > 0)
+                                {
+                                    @foreach (var expense in ViewBag.RecentExpenses)
+                                    {
+                                        <tr>
+                                            <td>@expense.Date.ToString("MMM dd, yyyy")</td>
+                                            <td>@(expense.Category ?? "N/A")</td>
+                                            <td>@(expense.Description?.Length > 30 ? expense.Description.Substring(0, 30) + "..." : expense.Description ?? "-")</td>
+                                            <td>₱@expense.Amount.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <td> colspan="4" class="text-center">No recent expenses</td>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <a asp-action="Expenses" class="btn btn-sm btn-outline-danger">Manage Expenses</a>
+                    <a asp-action="FinancialReport" class="btn btn-sm btn-outline-info ms-2">Full Report</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

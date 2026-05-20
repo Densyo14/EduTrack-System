@@ -1,0 +1,213 @@
+﻿@{
+    ViewData["Title"] = "Nurse Dashboard - Health Records";
+}
+
+<style>
+    .visit-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        transition: transform 0.2s;
+    }
+
+        .visit-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .badge-clinic {
+        background-color: #17a2b8;
+        color: white;
+    }
+
+    .badge-immunization {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .badge-physical {
+        background-color: #ffc107;
+        color: #2d3e50;
+    }
+
+    .search-box {
+        position: relative;
+    }
+
+        .search-box input {
+            padding-left: 35px;
+            border-radius: 30px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+</style>
+
+<div class="container-fluid">
+
+    <!-- Welcome Banner -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h4 class="mb-0">
+                        <i class="fas fa-notes-medical me-2"></i>Nurse Dashboard
+                    </h4>
+                    <p class="mb-0">Welcome to the Health Clinic Dashboard</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <a asp-action="Create" asp-controller="Health"
+                               class="btn btn-outline-primary w-100 py-3">
+                                <i class="fas fa-plus-circle fa-2x d-block mb-2"></i>
+                                <strong>Add Health Record</strong>
+                            </a>
+                        </div>
+
+                        <div class="col-md-6">
+                            <a asp-action="Index" asp-controller="Health"
+                               class="btn btn-outline-info w-100 py-3">
+                                <i class="fas fa-list fa-2x d-block mb-2"></i>
+                                <strong>View All Records</strong>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Visits -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Recent Health Visits
+                    </h5>
+
+                    <a asp-action="Index" asp-controller="Health"
+                       class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i> View All Records
+                    </a>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- Search inside Recent Visits -->
+                    <form method="get" asp-action="Dashboard" asp-controller="Health" class="mb-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="search-box">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text"
+                                           name="searchStudent"
+                                           class="form-control"
+                                           placeholder="Search by student name..."
+                                           value="@ViewBag.SearchStudent" />
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <select name="filterType" class="form-select">
+                                    <option value="All">All Visit Types</option>
+                                    <option value="Clinic Visit" selected="@(ViewBag.FilterType == "Clinic Visit")">Clinic Visit</option>
+                                    <option value="Immunization" selected="@(ViewBag.FilterType == "Immunization")">Immunization</option>
+                                    <option value="Physical Exam" selected="@(ViewBag.FilterType == "Physical Exam")">Physical Exam</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    Search
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    @if (ViewBag.RecentVisits != null && ViewBag.RecentVisits.Count > 0)
+                    {
+                        foreach (var visit in ViewBag.RecentVisits)
+                        {
+                            <div class="visit-card">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <span class="badge @(visit.VisitType == "Clinic Visit" ? "badge-clinic" :
+                                                                                                            visit.VisitType == "Immunization" ? "badge-immunization" :
+                                                                                                            "badge-physical") me-2">
+                                            @visit.VisitType
+                                        </span>
+
+                                        <strong>@visit.Date.ToString("MMM dd, yyyy")</strong>
+                                    </div>
+
+                                    <a asp-action="Details"
+                                       asp-controller="Health"
+                                       asp-route-id="@visit.HealthRecordID"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </div>
+
+                                <div class="mt-2">
+                                    <small class="text-muted">Student:</small>
+                                    <strong>
+                                        @visit.Student?.FirstName
+                                        @visit.Student?.LastName
+                                    </strong>
+                                </div>
+
+                                <div class="mt-1">
+                                    <small class="text-muted">Description:</small>
+                                    <span>
+                                        @(visit.Description?.Length > 80
+                                            ? visit.Description.Substring(0, 80) + "..."
+                                            : visit.Description)
+                                    </span>
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(visit.Diagnosis))
+                                {
+                                    <div class="mt-1">
+                                        <small class="text-muted">Diagnosis:</small>
+                                        <span>@visit.Diagnosis</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle me-2"></i>
+                            No health records found.
+                        </div>
+                    }
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

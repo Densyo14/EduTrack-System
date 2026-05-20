@@ -1,0 +1,67 @@
+﻿@{
+    ViewData["Title"] = "My Child's Health Records";
+    var student = ViewBag.Student as EduTrack.Models.Student;
+    var healthRecords = ViewBag.HealthRecords as List<EduTrack.Models.HealthRecord>;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-notes-medical me-2"></i>Health Records</h4>
+                    <small>@student?.FirstName @student?.LastName</small>
+                </div>
+                <div class="card-body">
+                    @if (healthRecords != null && healthRecords.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Visit Type</th>
+                                        <th>Description</th>
+                                        <th>Diagnosis</th>
+                                        <th>Follow Up</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var record in healthRecords)
+                                    {
+                                        <tr>
+                                            <td>@record.Date.ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                @if (record.VisitType == "Clinic Visit")
+                                                {
+                                                    <span class="badge bg-info">Clinic Visit</span>
+                                                }
+                                                else if (record.VisitType == "Immunization")
+                                                {
+                                                    <span class="badge bg-success">Immunization</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark">Physical Exam</span>
+                                                }
+                                            </td>
+                                            <td>@record.Description</td>
+                                            <td>@record.Diagnosis</td>
+                                            <td>@record.FollowUp</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle me-2"></i> No health records found.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

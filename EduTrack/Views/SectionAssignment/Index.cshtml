@@ -1,0 +1,75 @@
+﻿@{
+    ViewData["Title"] = "Assign Students to Section";
+    var students = Model as List<EduTrack.Models.Enrollment>;
+    var sections = ViewBag.Sections as List<EduTrack.Models.Section>;
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-users me-2"></i>Assign Students to Section</h2>
+        <a asp-action="AssignedStudents" class="btn btn-info">
+            <i class="fas fa-list me-1"></i> View Assigned Students
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4>Students Waiting for Section Assignment</h4>
+            <small>Enrolled students without a section yet</small>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Grade Level</th>
+                            <th>School Year</th>
+                            <th>Assign to Section</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var enrollment in students)
+                        {
+                            <tr>
+                                <form method="post" asp-action="Assign" style="display: contents;">
+                                    <input type="hidden" name="enrollmentId" value="@enrollment.EnrollmentID" />
+                                    <td>
+                                        @(enrollment.Student?.FirstName ?? "") @(enrollment.Student?.LastName ?? "")
+                                    </td>
+                                    <td>@(enrollment.GradeLevel?.GradeName ?? "N/A")</td>
+                                    <td>@enrollment.SchoolYear</td>
+                                    <td>
+                                        <select name="sectionId" class="form-select" required>
+                                            <option value="">-- Select Section --</option>
+                                            @if (sections != null)
+                                            {
+                                                foreach (var sec in sections.Where(s => s.GradeLevelID == enrollment.GradeLevelID))
+                                                {
+                                                    <option value="@sec.SectionID">
+                                                        Section @sec.SectionName (Adviser: @(sec.Adviser?.FirstName ?? "") @(sec.Adviser?.LastName ?? ""))
+                                                    </option>
+                                                }
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-save me-1"></i> Assign
+                                        </button>
+                                    </td>
+                                </form>
+                             </tr>
+                        }
+                    </tbody>
+                 </table>
+            </div>
+        </div>
+    </div>
+</div>

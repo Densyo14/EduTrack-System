@@ -1,0 +1,78 @@
+﻿@model EduTrack.Models.HealthRecord
+
+@{
+    ViewData["Title"] = "Add Health Record";
+    var students = ViewBag.Students as IEnumerable<dynamic> ?? new List<dynamic>();
+    var currentUser = Context.Session.GetString("Username");
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Add Health Record</h4>
+                    <small>Record cannot be edited or deleted after saving (medical record integrity)</small>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">@TempData["Error"]</div>
+                    }
+
+                    <form asp-action="Create">
+                        <div class="mb-3">
+                            <label asp-for="StudentID" class="form-label">Student</label>
+                            <select asp-for="StudentID" class="form-select" required>
+                                <option value="">-- Select Student --</option>
+                                @foreach (var student in students)
+                                {
+                                    <option value="@student.StudentID">@student.FullName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="VisitType" class="form-label">Visit Type</label>
+                            <select asp-for="VisitType" class="form-select" required>
+                                <option value="Clinic Visit">Clinic Visit</option>
+                                <option value="Immunization">Immunization</option>
+                                <option value="Physical Exam">Physical Exam</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Description / Chief Complaint</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe the visit or concern..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Diagnosis" class="form-label">Diagnosis / Findings</label>
+                            <input asp-for="Diagnosis" class="form-control" placeholder="e.g., Mild fever, Normal, etc." />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="FollowUp" class="form-label">Follow Up Instructions</label>
+                            <textarea asp-for="FollowUp" class="form-control" rows="2" placeholder="e.g., Return in 1 week, Take medication, etc."></textarea>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>This record will be recorded by: @currentUser</strong>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Note:</strong> Health records cannot be edited or deleted after saving for medical record integrity. Please double-check all information before saving.
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save Record</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

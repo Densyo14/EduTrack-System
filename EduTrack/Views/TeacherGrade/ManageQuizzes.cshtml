@@ -1,0 +1,255 @@
+﻿@{
+    ViewData["Title"] = "Manage Quizzes";
+    var myClasses = ViewBag.MyClasses as List<EduTrack.Models.Class>;
+    var selectedClassId = ViewBag.SelectedClassId as int?;
+    var quarter = ViewBag.Quarter as int?;
+    var quizzes = ViewBag.Quizzes as List<EduTrack.Models.Quiz>;
+    var students = ViewBag.Students as List<EduTrack.Models.Student>;
+    var studentScores = ViewBag.StudentScores as Dictionary<int, Dictionary<int, int?>>;
+    var isReleased = ViewBag.IsReleased as bool? ?? false;
+}
+
+<div class="container-fluid">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (isReleased)
+    {
+        <div class="alert alert-warning mb-3">
+            <i class="fas fa-lock me-2"></i>
+            <strong>IMPORTANT:</strong> Grades for Quarter @quarter have been RELEASED and LOCKED. You cannot modify scores.
+        </div>
+    }
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-pencil-alt me-2"></i>Manage Quizzes</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">Select Class</label>
+                            <select id="classSelect" class="form-select" onchange="location.href='/TeacherGrade/ManageQuizzes?classId=' + this.value + '&quarter=' + $('#quarterSelect').val()">
+                                <option value="">-- Select Class --</option>
+                                @if (myClasses != null)
+                                {
+                                    foreach (var c in myClasses)
+                                    {
+                                        <option value="@c.ClassID" selected="@(selectedClassId == c.ClassID)">
+                                            @c.Subject?.SubjectName - Grade @c.Section?.GradeLevel?.GradeName Section @c.Section?.SectionName
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Quarter</label>
+                            <select id="quarterSelect" class="form-select" onchange="location.href='/TeacherGrade/ManageQuizzes?classId=' + $('#classSelect').val() + '&quarter=' + this.value">
+                                <option value="1" selected="@(quarter == 1)">Quarter 1</option>
+                                <option value="2" selected="@(quarter == 2)">Quarter 2</option>
+                                <option value="3" selected="@(quarter == 3)">Quarter 3</option>
+                                <option value="4" selected="@(quarter == 4)">Quarter 4</option>
+                            </select>
+                        </div>
+                        @if (!isReleased)
+                        {
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addQuizModal">
+                                    <i class="fas fa-plus me-1"></i>Add Quiz
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (selectedClassId.HasValue && quizzes != null && quizzes.Any())
+    {
+        foreach (var quiz in quizzes)
+        {
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">@quiz.Title (@quiz.TotalItems items)</h5>
+                    <div>
+                        @if (!isReleased)
+                        {
+                            if (!quiz.IsPosted)
+                            {
+                                <button class="btn btn-sm btn-success me-1" onclick="releaseQuiz(@quiz.QuizID, @selectedClassId, @quarter)">
+                                    <i class="fas fa-eye"></i> Release
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-warning me-1" onclick="unreleaseQuiz(@quiz.QuizID, @selectedClassId, @quarter)">
+                                    <i class="fas fa-eye-slash"></i> Hide
+                                </button>
+                            }
+                            <button class="btn btn-sm btn-danger" onclick="deleteQuiz(@quiz.QuizID, @selectedClassId, @quarter)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark"><i class="fas fa-lock me-1"></i> LOCKED</span>
+                        }
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="quiz-table-@quiz.QuizID">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Score / @quiz.TotalItems</th>
+                                    <th>Percentage</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var student in students)
+                                {
+                                    var score = studentScores != null && studentScores.ContainsKey(student.StudentID) && studentScores[student.StudentID].ContainsKey(quiz.QuizID)
+                                        ? studentScores[student.StudentID][quiz.QuizID] : null;
+                                    <tr id="student-row-@student.StudentID-@quiz.QuizID">
+                                        <td>@student.FirstName @student.LastName</td>
+                                        <td>
+                                            @if (!isReleased)
+                                            {
+                                                <input type="number" class="form-control score-input"
+                                                       data-student="@student.StudentID" data-quiz="@quiz.QuizID"
+                                                       value="@(score ?? 0)" min="0" max="@quiz.TotalItems" step="1" />
+                                            }
+                                            else
+                                            {
+                                                <span>@(score ?? 0) / @quiz.TotalItems</span>
+                                            }
+                                        </td>
+                                        <td class="percentage-col">
+                                            @{
+                                                var percentage = score.HasValue ? (score.Value * 100.0 / quiz.TotalItems).ToString("F1") : "0";
+                                            }
+                                            <span class="percentage-value">@percentage</span>%
+                                        </td>
+                                        <td>
+                                            @if (quiz.IsPosted)
+                                            {
+                                                <span class="badge bg-success">Released</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Draft</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!isReleased)
+                                            {
+                                                <button class="btn btn-sm btn-primary save-quiz-btn"
+                                                        data-student="@student.StudentID" data-quiz="@quiz.QuizID">
+                                                    <i class="fas fa-save"></i> Save
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Locked</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+    else if (selectedClassId.HasValue)
+    {
+        <div class="alert alert-info">No quizzes found. Click "Add Quiz" to create one.</div>
+    }
+</div>
+
+<div class="modal fade" id="addQuizModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Add New Quiz</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addQuizForm">
+                    <input type="hidden" name="classId" value="@selectedClassId" />
+                    <input type="hidden" name="quarter" value="@quarter" />
+                    <div class="mb-3">
+                        <label class="form-label">Quiz Title</label>
+                        <input type="text" name="title" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Items</label>
+                        <input type="number" name="totalItems" class="form-control" value="10" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitQuiz()">Add Quiz</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var isReleased = @(isReleased ? "true" : "false");
+
+        function submitQuiz() {
+            if (isReleased) { alert('Grades are locked. Cannot add.'); return; }
+            $.post('/TeacherGrade/AddQuiz', $('#addQuizForm').serialize(), function () { location.reload(); });
+        }
+        function releaseQuiz(id, cid, q) { if (isReleased) return; $.post('/TeacherGrade/ReleaseQuiz', { quizId: id, classId: cid, quarter: q }, function () { location.reload(); }); }
+        function unreleaseQuiz(id, cid, q) { if (isReleased) return; $.post('/TeacherGrade/UnreleaseQuiz', { quizId: id, classId: cid, quarter: q }, function () { location.reload(); }); }
+        function deleteQuiz(id, cid, q) { if (isReleased) return; if (confirm('Delete?')) $.post('/TeacherGrade/DeleteQuiz', { quizId: id, classId: cid, quarter: q }, function () { location.reload(); }); }
+
+        @if (!isReleased)
+            {
+                <text>
+                    $(document).ready(function () {
+                        $('.save-quiz-btn').click(function () {
+                            var studentId = $(this).data('student');
+                            var quizId = $(this).data('quiz');
+                            var score = $('#student-row-' + studentId + '-' + quizId + ' .score-input').val();
+                            var maxItems = parseInt($('#student-row-' + studentId + '-' + quizId + ' .score-input').attr('max'));
+                            if (score > maxItems) { alert('Score cannot exceed ' + maxItems); return; }
+                            $.post('/TeacherGrade/SaveQuizScores', { quizId: quizId, studentIds: [studentId], scores: [score] }, function (response) {
+                                if (response.success) {
+                                    var percentage = (score / maxItems * 100).toFixed(1);
+                                    $('#student-row-' + studentId + '-' + quizId + ' .percentage-value').text(percentage);
+                                    var btn = $('#student-row-' + studentId + '-' + quizId + ' .save-quiz-btn');
+                                    btn.html('<i class="fas fa-check"></i> Saved!');
+                                    setTimeout(function () { btn.html('<i class="fas fa-save"></i> Save'); }, 2000);
+                                }
+                            });
+                        });
+                    });
+            </text>
+        }
+    </script>
+}

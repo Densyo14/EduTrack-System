@@ -1,0 +1,310 @@
+﻿@{
+    ViewData["Title"] = "Grade Book";
+    var classInfo = ViewBag.Class as EduTrack.Models.Class;
+    var quarter = ViewBag.Quarter as int?;
+    var students = ViewBag.Students as List<EduTrack.Models.Student>;
+    var grades = ViewBag.Grades as Dictionary<int, EduTrack.Models.Grade>;
+}
+<style>
+    .students-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .student-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        border: 1px solid #e2e8f0;
+    }
+
+    .student-card-header {
+        background: linear-gradient(135deg, #1f5068, #0d2c3d);
+        padding: 0.8rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .student-name {
+        font-weight: 600;
+        color: white;
+        font-size: 0.95rem;
+    }
+
+    .student-id-badge {
+        background: rgba(255,255,255,0.2);
+        padding: 0.2rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        color: white;
+    }
+
+    .grade-input-section {
+        padding: 1rem;
+    }
+
+    .grade-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+        margin-bottom: 1rem;
+    }
+
+    .grade-field {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 0.6rem;
+    }
+
+        .grade-field label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #2c7da0;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        .grade-field input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.8rem;
+        }
+
+    .quarterly-average {
+        background: #eef2ff;
+        border-radius: 12px;
+        padding: 0.6rem;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+        .quarterly-average .label {
+            font-size: 0.65rem;
+            color: #2c7da0;
+        }
+
+        .quarterly-average .value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1f5068;
+        }
+
+    .save-grade-btn {
+        width: 100%;
+        background: #2c7da0;
+        color: white;
+        border: none;
+        padding: 0.6rem;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .save-grade-btn:hover {
+            background: #1f5068;
+        }
+
+    .back-btn {
+        background: #64748b;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 30px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .class-header {
+        background: linear-gradient(135deg, #2c7da0, #1f5068);
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        color: white;
+    }
+</style>
+<div class="container-fluid">
+    <a asp-action="MyClasses" class="back-btn">
+        <i class="fas fa-arrow-left"></i> Back to My Classes
+    </a>
+
+    <div class="class-header">
+        <h4 class="mb-1"><i class="fas fa-book me-2"></i>@classInfo?.Subject?.SubjectName</h4>
+        <p class="mb-0">
+            Grade @classInfo?.Section?.GradeLevel?.GradeName - Section @classInfo?.Section?.SectionName
+            <span class="ms-2 badge bg-light text-dark">Quarter @quarter</span>
+        </p>
+    </div>
+
+    @if (students != null && students.Any())
+    {
+        <div class="students-grid">
+            @foreach (var student in students)
+            {
+                var grade = grades.ContainsKey(student.StudentID) ? grades[student.StudentID] : null;
+
+                <div class="student-card" id="student-@student.StudentID">
+                    <div class="student-card-header">
+                        <span class="student-name">@student.FirstName @student.LastName</span>
+                        <span class="student-id-badge">ID: @student.StudentID</span>
+                    </div>
+                    <div class="grade-input-section">
+                        <div class="grade-grid">
+                            <div class="grade-field">
+                                <label><i class="fas fa-pencil-alt me-1"></i>Quizzes (15%)</label>
+                                <input type="number" class="quiz-score" value="@(grade?.QuizScore ?? 0)" step="0.01" min="0" max="100">
+                            </div>
+                            <div class="grade-field">
+                                <label><i class="fas fa-book me-1"></i>Assignments (20%)</label>
+                                <input type="number" class="assignment-score" value="@(grade?.AssignmentScore ?? 0)" step="0.01" min="0" max="100">
+                            </div>
+                            <div class="grade-field">
+                                <label><i class="fas fa-file-alt me-1"></i>Exam (25%)</label>
+                                <input type="number" class="exam-score" value="@(grade?.ExamScore ?? 0)" step="0.01" min="0" max="100">
+                            </div>
+                            <div class="grade-field">
+                                <label><i class="fas fa-users me-1"></i>Activities (15%)</label>
+                                <input type="number" class="activity-score" value="@(grade?.ActivityScore ?? 0)" step="0.01" min="0" max="100">
+                            </div>
+                            <div class="grade-field">
+                                <label><i class="fas fa-calendar-check me-1"></i>Attendance (10%)</label>
+                                <input type="number" class="attendance-score" value="@(grade?.AttendanceScore ?? 0)" step="0.01" min="0" max="100">
+                            </div>
+                            <div class="grade-field">
+                                <label><i class="fas fa-project-diagram me-1"></i>Project (15%)</label>
+                                <input type="number" class="project-score" value="@(grade?.ProjectScore ?? 0)" step="0.01" min="0" max="100">
+                            </div>
+                        </div>
+
+                        <div class="quarterly-average">
+                            <div class="label">Quarterly Average</div>
+                            <div class="value" id="avg-@student.StudentID">@(grade?.QuarterlyAverage?.ToString("N2") ?? "0.00")</div>
+                        </div>
+
+                        <div class="text-center mb-2">
+                            <span class="status-badge" id="status-@student.StudentID"></span>
+                        </div>
+
+                        <button class="save-grade-btn" onclick="saveGrade(@student.StudentID, @classInfo?.ClassID, @quarter)">
+                            <i class="fas fa-save me-2"></i>Save Grade
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>No students enrolled in this class.
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Weight configuration
+        const WEIGHTS = {
+            quiz: 0.15,
+            assignment: 0.20,
+            exam: 0.25,
+            activity: 0.15,
+            attendance: 0.10,
+            project: 0.15
+        };
+
+        function calculateAverage(studentId) {
+            var quiz = parseFloat($('#student-' + studentId + ' .quiz-score').val()) || 0;
+            var assignment = parseFloat($('#student-' + studentId + ' .assignment-score').val()) || 0;
+            var exam = parseFloat($('#student-' + studentId + ' .exam-score').val()) || 0;
+            var activity = parseFloat($('#student-' + studentId + ' .activity-score').val()) || 0;
+            var attendance = parseFloat($('#student-' + studentId + ' .attendance-score').val()) || 0;
+            var project = parseFloat($('#student-' + studentId + ' .project-score').val()) || 0;
+
+            var average = (quiz * WEIGHTS.quiz) +
+                (assignment * WEIGHTS.assignment) +
+                (exam * WEIGHTS.exam) +
+                (activity * WEIGHTS.activity) +
+                (attendance * WEIGHTS.attendance) +
+                (project * WEIGHTS.project);
+            average = Math.round(average * 100) / 100;
+
+            $('#avg-' + studentId).text(average.toFixed(2));
+
+            var statusSpan = $('#status-' + studentId);
+            if (average >= 90) {
+                statusSpan.removeClass().addClass('status-badge status-excellent').text('🌟 Excellent');
+            } else if (average >= 85) {
+                statusSpan.removeClass().addClass('status-badge status-very-good').text('📘 Very Good');
+            } else if (average >= 80) {
+                statusSpan.removeClass().addClass('status-badge status-good').text('👍 Good');
+            } else if (average >= 75) {
+                statusSpan.removeClass().addClass('status-badge status-passed').text('✅ Passed');
+            } else if (average > 0) {
+                statusSpan.removeClass().addClass('status-badge status-failed').text('❌ Failed');
+            } else {
+                statusSpan.removeClass().addClass('status-badge status-pending').text('⏳ Not Graded');
+            }
+        }
+
+        function saveGrade(studentId, classId, quarter) {
+            var quiz = parseFloat($('#student-' + studentId + ' .quiz-score').val()) || 0;
+            var assignment = parseFloat($('#student-' + studentId + ' .assignment-score').val()) || 0;
+            var exam = parseFloat($('#student-' + studentId + ' .exam-score').val()) || 0;
+            var activity = parseFloat($('#student-' + studentId + ' .activity-score').val()) || 0;
+            var attendance = parseFloat($('#student-' + studentId + ' .attendance-score').val()) || 0;
+            var project = parseFloat($('#student-' + studentId + ' .project-score').val()) || 0;
+
+            $.ajax({
+                url: '/TeacherGrade/SaveGrade',
+                type: 'POST',
+                data: {
+                    studentId: studentId,
+                    classId: classId,
+                    quarter: quarter,
+                    quiz: quiz,
+                    assignment: assignment,
+                    exam: exam,
+                    activity: activity,
+                    attendance: attendance,
+                    project: project
+                },
+                success: function (response) {
+                    if (response.success) {
+                        var btn = $('#student-' + studentId + ' .save-grade-btn');
+                        var originalText = btn.html();
+                        btn.html('<i class="fas fa-check me-2"></i>Saved!');
+                        setTimeout(function () {
+                            btn.html(originalText);
+                        }, 2000);
+                    }
+                },
+                error: function () {
+                    alert('Error saving grade. Please try again.');
+                }
+            });
+        }
+
+        $(document).ready(function () {
+            $('.quiz-score, .assignment-score, .exam-score, .activity-score, .attendance-score, .project-score').on('input', function () {
+                var studentId = $(this).closest('.student-card').attr('id').split('-')[1];
+                calculateAverage(studentId);
+            });
+
+            // Initialize calculations on page load
+            $('.student-card').each(function () {
+                var studentId = $(this).attr('id').split('-')[1];
+                calculateAverage(studentId);
+            });
+        });
+    </script>
+}

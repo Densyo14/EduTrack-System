@@ -1,0 +1,96 @@
+﻿@model EduTrack.Models.SystemSetting
+@{
+    ViewData["Title"] = "School Year Settings";
+    var holidays = ViewBag.Holidays as List<EduTrack.Models.Holiday>;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>School Year Calendar</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="UpdateSchoolYear" method="post">
+                        <input type="hidden" name="id" value="@Model?.Id" />
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">School Year</label>
+                                <input type="text" name="schoolYear" class="form-control" value="@Model?.Value" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">First Day of School</label>
+                                <input type="date" name="firstDay" class="form-control" value="@(Model?.FirstDayOfSchool?.ToString("yyyy-MM-dd") ?? DateTime.Now.ToString("yyyy-06-01"))" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Last Day of School</label>
+                                <input type="date" name="lastDay" class="form-control" value="@(Model?.LastDayOfSchool?.ToString("yyyy-MM-dd") ?? DateTime.Now.AddYears(1).ToString("yyyy-03-31"))" required />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3">Save School Year</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Holidays Management -->
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-plus me-2"></i>Add Holiday</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddHoliday" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Holiday Name</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g., Independence Day" required />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Add Holiday</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-calendar-day me-2"></i>Holidays List</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Holiday Name</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var holiday in holidays)
+                                {
+                                    <tr>
+                                        <td>@holiday.Date.ToString("MMM dd, yyyy")</td>
+                                        <td>@holiday.Name</td>
+                                        <td>
+                                            <form asp-action="DeleteHoliday" method="post" onsubmit="return confirm('Delete this holiday?');">
+                                                <input type="hidden" name="id" value="@holiday.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

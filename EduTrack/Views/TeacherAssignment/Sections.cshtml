@@ -1,0 +1,211 @@
+﻿@model List<EduTrack.Models.Section>
+@{
+    ViewData["Title"] = "Manage Sections";
+    var gradeLevelList = ViewBag.GradeLevels as List<EduTrack.Models.GradeLevel>;
+    var teachersList = ViewBag.Teachers as List<EduTrack.Models.Staff>;
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-layer-group me-2"></i>Manage Sections</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSectionModal">
+            <i class="fas fa-plus me-1"></i> Add New Section
+        </button>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Sections by Grade Level</h4>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Grade Level</th>
+                            <th>Section</th>
+                            <th>Adviser</th>
+                            <th>Subjects Assigned</th>
+                            <th>Students</th>
+                            
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sec in Model)
+                        {
+                            var studentCount = sec.Enrollments?.Count(e => e.Status == "Active") ?? 0;
+                            var subjectCount = sec.Classes?.Count ?? 0;
+                            <tr>
+                                <td><strong>@sec.GradeLevel?.GradeName</strong></td>
+                                <td>Section @sec.SectionName</td>
+                                <td>
+                                    @if (sec.Adviser != null)
+                                    {
+                                        <span>@sec.Adviser.FirstName @sec.Adviser.LastName</span>
+                                        <button class="btn btn-sm btn-outline-secondary ms-2" onclick="openAdviserModal(@sec.SectionID, '@sec.SectionName', @sec.Adviser.StaffID)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not assigned</span>
+                                        <button class="btn btn-sm btn-outline-primary ms-2" onclick="openAdviserModal(@sec.SectionID, '@sec.SectionName', null)">
+                                            <i class="fas fa-user-plus"></i> Assign
+                                        </button>
+                                    }
+                                 </td>
+                                <td>
+                                    <span class="badge bg-info">@subjectCount subjects</span>
+                                 </td>
+                                <td>
+                                    <span class="badge bg-primary">@studentCount students</span>
+                                 </td>
+                                <td>
+                                   
+                                 </td>
+                             </tr>
+                        }
+                    </tbody>
+                 </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Section Modal -->
+<div class="modal fade" id="addSectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Add New Section</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addSectionForm" asp-action="AddSection" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Grade Level</label>
+                        <select name="gradeLevelId" class="form-select" required>
+                            <option value="">-- Select Grade Level --</option>
+                            @foreach (var grade in gradeLevelList)
+                            {
+                                <option value="@grade.GradeLevelID">@grade.GradeName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Section Name</label>
+                        <input type="text" name="sectionName" class="form-control" placeholder="e.g., A, B, C, 1, 2, 3" required />
+                        <small class="text-muted">Single letter or number (e.g., A, B, 1, 2)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Adviser (Optional)</label>
+                        <select name="adviserId" class="form-select">
+                            <option value="">-- None --</option>
+                            @foreach (var teacher in teachersList)
+                            {
+                                <option value="@teacher.StaffID">@teacher.FirstName @teacher.LastName</option>
+                            }
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" form="addSectionForm">Add Section</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Adviser Modal -->
+<div class="modal fade" id="assignAdviserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title"><i class="fas fa-user-tie me-2"></i>Assign Section Adviser</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="assignAdviserForm" method="post">
+                    <input type="hidden" name="sectionId" id="adviserSectionId" />
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Section</label>
+                        <input type="text" id="adviserSectionName" class="form-control" readonly />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Select Adviser</label>
+                        <select name="adviserId" id="adviserStaffId" class="form-select">
+                            <option value="">-- None (Remove Adviser) --</option>
+                            @foreach (var teacher in teachersList)
+                            {
+                                <option value="@teacher.StaffID">@teacher.FirstName @teacher.LastName (@teacher.StaffRole)</option>
+                            }
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="submitAdviser()">Assign Adviser</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openAdviserModal(sectionId, sectionName, currentAdviserId) {
+        document.getElementById('adviserSectionId').value = sectionId;
+        document.getElementById('adviserSectionName').value = 'Section ' + sectionName;
+        
+        var select = document.getElementById('adviserStaffId');
+        if (currentAdviserId) {
+            select.value = currentAdviserId;
+        } else {
+            select.value = '';
+        }
+        
+        var modal = new bootstrap.Modal(document.getElementById('assignAdviserModal'));
+        modal.show();
+    }
+    
+    function submitAdviser() {
+        var form = document.getElementById('assignAdviserForm');
+        var sectionId = document.getElementById('adviserSectionId').value;
+        var adviserId = document.getElementById('adviserStaffId').value;
+        
+        // Get the anti-forgery token
+        var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        
+        var formData = new FormData();
+        formData.append('sectionId', sectionId);
+        formData.append('adviserId', adviserId);
+        
+        fetch('@Url.Action("UpdateAdviser", "TeacherAssignment")', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': token
+            }
+        }).then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Error assigning adviser. Please try again.');
+            }
+        }).catch(error => {
+            console.error('Error:', error);
+            alert('Error assigning adviser.');
+        });
+    }
+</script>

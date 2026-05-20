@@ -1,0 +1,64 @@
+﻿@{
+    ViewData["Title"] = "Final Grade Report";
+    var student = ViewBag.Student as EduTrack.Models.Student;
+    var classInfo = ViewBag.Class as EduTrack.Models.Class;
+}
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4>Final Grade Report</h4>
+            <small>@student?.FirstName @student?.LastName - @classInfo?.Subject?.SubjectName</small>
+        </div>
+        <div class="card-body">
+
+            @if (ViewBag.DebugMessage != null)
+            {
+                <div class="alert alert-warning">@ViewBag.DebugMessage</div>
+            }
+
+            @if (ViewBag.WarningMessage != null)
+            {
+                <div class="alert alert-info">@ViewBag.WarningMessage</div>
+            }
+
+            @if (ViewBag.AllGrades != null && ((System.Collections.IEnumerable)ViewBag.AllGrades).Cast<object>().Any())
+            {
+                <div class="alert alert-success">
+                    <strong>Grades found in database:</strong>
+                    <ul>
+                        @foreach (var grade in ViewBag.AllGrades)
+                        {
+                            <li>Quarter @grade.Quarter: @grade.QuarterlyAverage% (@(grade.IsReleased ? "Released" : "Not Released"))</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Quarter</th>
+                        <th>Average</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Quarter 1</td><td>@ViewBag.Q1%</td><td>@(ViewBag.Q1 > 0 ? "Completed" : "Pending")</td></tr>
+                    <tr><td>Quarter 2</td><td>@ViewBag.Q2%</td><td>@(ViewBag.Q2 > 0 ? "Completed" : "Pending")</td></tr>
+                    <tr><td>Quarter 3</td><td>@ViewBag.Q3%</td><td>@(ViewBag.Q3 > 0 ? "Completed" : "Pending")</td></tr>
+                    <tr><td>Quarter 4</td><td>@ViewBag.Q4%</td><td>@(ViewBag.Q4 > 0 ? "Completed" : "Pending")</td></tr>
+                </tbody>
+            </table>
+
+            <div class="alert @(ViewBag.FinalGrade >= 75 ? "alert-success" : "alert-danger") text-center">
+                <h3>Final Grade: @ViewBag.FinalGrade%</h3>
+                <strong>@ViewBag.FinalStatus</strong>
+            </div>
+
+            <a asp-action="ClassGrades" asp-route-classId="@classInfo?.ClassID" asp-route-quarter="1" class="btn btn-secondary">
+                Back to Class Grades
+            </a>
+        </div>
+    </div>
+</div>

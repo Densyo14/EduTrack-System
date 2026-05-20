@@ -1,0 +1,33 @@
+﻿<h5>Enrollment History</h5>
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>School Year</th>
+            <th>Grade Level</th>
+            <th>Section</th>
+            <th>Enrollment Date</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var enrollment in Model.Enrollments)
+        {
+            <tr>
+                <td>@enrollment.SchoolYear</td>
+                <td>@enrollment.GradeLevel?.GradeName</td>
+                <td>@(enrollment.Section?.SectionName ?? "Not Assigned")</td>
+                <td>@enrollment.EnrollmentDate.ToString("yyyy-MM-dd")</td>
+                <td>
+                    @if (enrollment.Status == "Confirmed")
+                    {
+                        <span class="badge bg-success">Confirmed</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">@enrollment.Status</span>
+                    }
+                 </td>
+             </tr>
+        }
+    </tbody>
+</table>

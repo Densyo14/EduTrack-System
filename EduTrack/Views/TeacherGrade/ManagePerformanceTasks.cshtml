@@ -1,0 +1,148 @@
+﻿@{
+    ViewData["Title"] = "Manage Performance Tasks";
+    var myClasses = ViewBag.MyClasses as List<EduTrack.Models.Class>;
+    var selectedClassId = ViewBag.SelectedClassId as int?;
+    var quarter = ViewBag.Quarter as int?;
+    var tasks = ViewBag.PerformanceTasks as List<EduTrack.Models.PerformanceTask>;
+    var students = ViewBag.Students as List<EduTrack.Models.Student>;
+    var studentScores = ViewBag.StudentScores as Dictionary<int, Dictionary<int, int?>>;
+    var isReleased = ViewBag.IsReleased as bool? ?? false;
+}
+
+<div class="container-fluid">
+    @if (isReleased)
+    {
+        <div class="alert alert-warning mb-3">
+            <i class="fas fa-lock me-2"></i> Grades for Quarter @quarter have been RELEASED and LOCKED.
+        </div>
+    }
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white"><h4 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Manage Performance Tasks</h4></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <select id="classSelect" class="form-select" onchange="location.href='/TeacherGrade/ManagePerformanceTasks?classId=' + this.value + '&quarter=' + $('#quarterSelect').val()">
+                                <option value="">-- Select Class --</option>
+                                @foreach (var c in myClasses)
+                                {
+                                    <option value="@c.ClassID" selected="@(selectedClassId == c.ClassID)">@c.Subject?.SubjectName - @c.Section?.GradeLevel?.GradeName Section @c.Section?.SectionName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="quarterSelect" class="form-select" onchange="location.href='/TeacherGrade/ManagePerformanceTasks?classId=' + $('#classSelect').val() + '&quarter=' + this.value">
+                                <option value="1" selected="@(quarter == 1)">Quarter 1</option>
+                                <option value="2" selected="@(quarter == 2)">Quarter 2</option>
+                                <option value="3" selected="@(quarter == 3)">Quarter 3</option>
+                                <option value="4" selected="@(quarter == 4)">Quarter 4</option>
+                            </select>
+                        </div>
+                        @if (!isReleased)
+                        {
+                            <div class="col-md-3"><button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addModal"><i class="fas fa-plus me-1"></i>Add Task</button></div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (selectedClassId.HasValue && tasks != null && tasks.Any())
+    {
+        foreach (var task in tasks)
+        {
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">@task.Title (@task.TotalItems points)</h5>
+                    @if (!isReleased)
+                    {
+                        <button class="btn btn-sm btn-danger" onclick="deleteTask(@task.PerformanceTaskID, @selectedClassId, @quarter)"><i class="fas fa-trash"></i></button>
+                    }
+                    else
+                    {
+
+                        <span class="badge bg-warning">LOCKED</span>
+                    }
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered">
+                        <thead><tr><th>Student</th><th>Score/@task.TotalItems</th><th>Percentage</th><th>Action</th></tr></thead>
+                        <tbody>
+                            @foreach (var student in students)
+                            {
+                                var score = studentScores != null && studentScores.ContainsKey(student.StudentID) && studentScores[student.StudentID].ContainsKey(task.PerformanceTaskID) ? studentScores[student.StudentID][task.PerformanceTaskID] : null;
+                                <tr id="row-@student.StudentID-@task.PerformanceTaskID">
+                                    <td>@student.FirstName @student.LastName</td>
+                                    <td>@if (!isReleased) {
+                                        <input type="number" class="form-control score-input" data-student="@student.StudentID" data-task="@task.PerformanceTaskID" value="@(score ?? 0)" min="0" max="@task.TotalItems" />
+                                    } else
+                                    {
+
+                                        <span>@(score ?? 0) / @task.TotalItems</span>
+                                    }
+                                </td>
+                                <td><span class="percent-val">@(score.HasValue ? (score.Value * 100.0 / task.TotalItems).ToString("F1") : "0")</span>%</td>
+                                <td>@if (!isReleased) {
+                                    <button class="btn btn-sm btn-primary save-btn" data-student="@student.StudentID" data-task="@task.PerformanceTaskID"><i class="fas fa-save"></i> Save</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+    }
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white"><h5 class="modal-title">Add Performance Task</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <input type="hidden" name="classId" value="@selectedClassId" />
+                    <input type="hidden" name="quarter" value="@quarter" />
+                    <div class="mb-3"><label>Task Title</label><input type="text" name="title" class="form-control" required /></div>
+                    <div class="mb-3"><label>Total Points</label><input type="number" name="totalItems" class="form-control" value="100" required /></div>
+                </form>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" onclick="submitForm()">Add</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var isReleased = @(isReleased ? "true" : "false");
+        function submitForm() { if (isReleased) return; $.post('/TeacherGrade/AddPerformanceTask', $('#addForm').serialize(), function () { location.reload(); }); }
+        function deleteTask(id, cid, q) { if (isReleased) return; if (confirm('Delete?')) $.post('/TeacherGrade/DeletePerformanceTask', { taskId: id, classId: cid, quarter: q }, function () { location.reload(); }); }
+        @if (!isReleased)
+        {
+                <text>
+                    $(document).ready(function () {
+                        $('.save-btn').click(function () {
+                            var studentId = $(this).data('student');
+                            var taskId = $(this).data('task');
+                            var score = $('#row-' + studentId + '-' + taskId + ' .score-input').val();
+                            var maxItems = parseInt($('#row-' + studentId + '-' + taskId + ' .score-input').attr('max'));
+                            if (score > maxItems) { alert('Score cannot exceed ' + maxItems); return; }
+                            $.post('/TeacherGrade/SavePerformanceTaskScores', { taskId: taskId, studentIds: [studentId], scores: [score], remarks: [''] }, function (response) {
+                                if (response.success) {
+                                    var percentage = (score / maxItems * 100).toFixed(1);
+                                    $('#row-' + studentId + '-' + taskId + ' .percent-val').text(percentage);
+                                    var btn = $('#row-' + studentId + '-' + taskId + ' .save-btn');
+                                    btn.html('<i class="fas fa-check"></i> Saved!');
+                                    setTimeout(function () { btn.html('<i class="fas fa-save"></i> Save'); }, 2000);
+                                }
+                            });
+                        });
+                    });
+            </text>
+        }
+    </script>
+}

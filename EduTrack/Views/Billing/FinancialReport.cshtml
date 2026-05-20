@@ -1,0 +1,124 @@
+﻿@{
+    ViewData["Title"] = "Financial Report";
+}
+
+<div class="container-fluid">
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Financial Report</h4>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Generate Report</button>
+                </div>
+            </form>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="alert alert-success text-center">
+                        <h5>Total Revenue</h5>
+                        <h3>₱@ViewBag.TotalRevenue</h3>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-danger text-center">
+                        <h5>Total Expenses</h5>
+                        <h3>₱@ViewBag.TotalExpenses</h3>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-info text-center">
+                        <h5>Net Income</h5>
+                        <h3>₱@ViewBag.NetIncome</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">Monthly Revenue</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Month</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (ViewBag.MonthlyRevenue != null && ViewBag.MonthlyRevenue.Count > 0)
+                                        {
+                                            @foreach (var rev in ViewBag.MonthlyRevenue)
+                                            {
+                                                <tr>
+                                                    <td>@rev.Month/@rev.Year</td>
+                                                    <td>₱@rev.Amount.ToString("N2")</td>
+                                                </tr>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <tr>
+                                                <td colspan="2" class="text-center">No revenue data</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0">Monthly Expenses</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Month</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (ViewBag.MonthlyExpenses != null && ViewBag.MonthlyExpenses.Count > 0)
+                                        {
+                                            @foreach (var exp in ViewBag.MonthlyExpenses)
+                                            {
+                                                <tr>
+                                                    <td>@exp.Month/@exp.Year</td>
+                                                    <td>₱@exp.Amount.ToString("N2")</td>
+                                                </tr>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <tr>
+                                                <td colspan="2" class="text-center">No expense data</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

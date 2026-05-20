@@ -1,0 +1,267 @@
+﻿@model List<EduTrack.Controllers.HealthRecordViewModel>
+
+@{
+    ViewData["Title"] = "Health Records";
+    // Group records by student
+    var groupedByStudent = Model.GroupBy(r => new { r.StudentID, r.StudentName })
+                                .Select(g => new
+                                {
+                                    StudentID = g.Key.StudentID,
+                                    StudentName = g.Key.StudentName,
+                                    RecordCount = g.Count(),
+                                    ClinicVisits = g.Count(r => r.VisitType == "Clinic Visit"),
+                                    Immunizations = g.Count(r => r.VisitType == "Immunization"),
+                                    PhysicalExams = g.Count(r => r.VisitType == "Physical Exam"),
+                                    LatestRecord = g.OrderByDescending(r => r.Date).FirstOrDefault(),
+                                    Records = g.ToList()
+                                })
+                                .OrderByDescending(s => s.RecordCount)
+                                .ToList();
+}
+
+<style>
+    .student-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.2rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+    }
+
+        .student-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+    .student-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c7da0;
+    }
+
+    .record-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .badge-clinic {
+        background-color: #17a2b8;
+        color: white;
+    }
+
+    .badge-immunization {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .badge-physical {
+        background-color: #ffc107;
+        color: #2d3e50;
+    }
+
+    .badge-total {
+        background-color: #6c757d;
+        color: white;
+    }
+
+    .record-list {
+        display: none;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #eef2ff;
+    }
+
+        .record-list.show {
+            display: block;
+        }
+
+    .record-item {
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+        border-radius: 8px;
+        background: #f8fafc;
+    }
+
+    .record-clinic {
+        border-left: 3px solid #17a2b8;
+    }
+
+    .record-immunization {
+        border-left: 3px solid #28a745;
+    }
+
+    .record-physical {
+        border-left: 3px solid #ffc107;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card stat-card blue">
+                <div class="card-body">
+                    <div class="stat-title">Total Students with Records</div>
+                    <div class="stat-value">@groupedByStudent.Count</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card green">
+                <div class="card-body">
+                    <div class="stat-title">Total Visits</div>
+                    <div class="stat-value">@ViewBag.TotalRecords</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card orange">
+                <div class="card-body">
+                    <div class="stat-title">Immunizations Given</div>
+                    <div class="stat-value">@ViewBag.ImmunizationCount</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap">
+            <h4 class="mb-0"><i class="fas fa-notes-medical me-2"></i>Health Records</h4>
+            <div class="d-flex gap-2">
+                <a asp-action="Dashboard" class="btn btn-info btn-sm text-white">
+                    <i class="fas fa-chart-line me-1"></i> Dashboard
+                </a>
+                <a asp-action="Create" class="btn btn-light btn-sm">
+                    <i class="fas fa-plus me-1"></i> Add Record
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger">@TempData["Error"]</div>
+            }
+
+            <!-- Filters -->
+            <form method="get" class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Search Student</label>
+                    <input type="text" name="searchStudent" class="form-control" placeholder="Enter student name..." value="@ViewBag.SearchStudent" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Visit Type</label>
+                    <select name="filterType" class="form-select">
+                        <option value="All">All</option>
+                        <option value="Clinic Visit" selected="@(ViewBag.FilterType == "Clinic Visit")">Clinic Visit</option>
+                        <option value="Immunization" selected="@(ViewBag.FilterType == "Immunization")">Immunization</option>
+                        <option value="Physical Exam" selected="@(ViewBag.FilterType == "Physical Exam")">Physical Exam</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <a asp-action="Index" class="btn btn-secondary w-100">Clear Filters</a>
+                </div>
+            </form>
+
+            <!-- Student Cards -->
+            @if (groupedByStudent.Any())
+            {
+                foreach (var student in groupedByStudent)
+                {
+                    <div class="student-card" onclick="toggleRecords(@student.StudentID)">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="student-name">
+                                    <i class="fas fa-user-graduate me-2"></i>@student.StudentName
+                                </div>
+                                <div class="mt-2">
+                                    <span class="record-badge badge-total me-2">Total: @student.RecordCount</span>
+                                    <span class="record-badge badge-clinic me-2">Clinic: @student.ClinicVisits</span>
+                                    <span class="record-badge badge-immunization me-2">Immunization: @student.Immunizations</span>
+                                    <span class="record-badge badge-physical">Physical: @student.PhysicalExams</span>
+                                </div>
+                            </div>
+                            <div>
+                                <i class="fas fa-chevron-down text-muted" id="icon-@student.StudentID"></i>
+                            </div>
+                        </div>
+
+                        <!-- Record List (hidden by default) -->
+                        <div class="record-list" id="records-@student.StudentID">
+                            <h6 class="mb-2"><i class="fas fa-list me-1"></i>Record Details</h6>
+                            @foreach (var record in student.Records)
+                            {
+                                var recordClass = record.VisitType == "Clinic Visit" ? "record-clinic" : (record.VisitType == "Immunization" ? "record-immunization" : "record-physical");
+                                <div class="record-item @recordClass">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <span class="badge @(record.VisitType == "Clinic Visit" ? "bg-info" : (record.VisitType == "Immunization" ? "bg-success" : "bg-warning text-dark")) me-2">@record.VisitType</span>
+                                            <strong>@record.Date.ToString("MMM dd, yyyy")</strong>
+                                        </div>
+                                        <div>
+                                            <a asp-action="Details" asp-route-id="@record.HealthRecordID" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation()">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="mt-1">
+                                        <small class="text-muted">Description:</small>
+                                        <p class="mb-0">@record.Description</p>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(record.Diagnosis))
+                                    {
+                                        <div class="mt-1">
+                                            <small class="text-muted">Diagnosis:</small>
+                                            <p class="mb-0">@record.Diagnosis</p>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(record.FollowUp))
+                                    {
+                                        <div class="mt-1">
+                                            <small class="text-muted">Follow Up:</small>
+                                            <p class="mb-0">@record.FollowUp</p>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle me-2"></i> No health records found.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleRecords(studentId) {
+        var recordsDiv = document.getElementById('records-' + studentId);
+        var icon = document.getElementById('icon-' + studentId);
+
+        if (recordsDiv.classList.contains('show')) {
+            recordsDiv.classList.remove('show');
+            icon.classList.remove('fa-chevron-up');
+            icon.classList.add('fa-chevron-down');
+        } else {
+            recordsDiv.classList.add('show');
+            icon.classList.remove('fa-chevron-down');
+            icon.classList.add('fa-chevron-up');
+        }
+    }
+</script>

@@ -1,0 +1,71 @@
+﻿@{
+    ViewData["Title"] = "My Child's Attendance";
+    var student = ViewBag.Student as EduTrack.Models.Student;
+    var attendances = ViewBag.Attendances as List<EduTrack.Models.AttendanceStudent>;
+    var summary = ViewBag.Summary;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Attendance Records</h4>
+                    <small>@student?.FirstName @student?.LastName</small>
+                </div>
+                <div class="card-body">
+                    <!-- Summary Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="alert alert-success text-center">
+                                <h5>Present</h5>
+                                <h3>@summary.Present</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="alert alert-danger text-center">
+                                <h5>Absent</h5>
+                                <h3>@summary.Absent</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="alert alert-warning text-center">
+                                <h5>Late</h5>
+                                <h3>@summary.Late</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="alert alert-info text-center">
+                                <h5>Attendance Rate</h5>
+                                <h3>@summary.Percentage.ToString("F1")%</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var attendance in attendances)
+                                {
+                                    var statusClass = attendance.Status == "Present" ? "success" : (attendance.Status == "Late" ? "warning" : "danger");
+                                    <tr>
+                                        <td>@attendance.Date.ToString("MMM dd, yyyy")</td>
+                                        <td><span class="badge bg-@statusClass">@attendance.Status</span></td>
+                                        <td>@attendance.Remarks</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,103 @@
+﻿@{
+    ViewData["Title"] = "My Child's Dashboard";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="welcome-banner" style="background: linear-gradient(135deg, #2c7da0, #1f5068); border-radius: 16px; padding: 1.5rem; color: white;">
+            <h4 class="mb-1">
+                <i class="fas fa-smile-wink me-2"></i>
+                Welcome, @ViewBag.Username!
+            </h4>
+            <p class="mb-0 opacity-75">
+                <i class="fas fa-id-badge me-1"></i> Role: Parent/Guardian
+                <i class="fas fa-calendar-alt ms-3 me-1"></i> @ViewBag.CurrentDate
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Student Info Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card blue h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+                <div class="stat-title">My Child</div>
+                <div class="stat-value" style="font-size: 1.3rem;">@ViewBag.StudentName</div>
+                <div class="mt-2">@ViewBag.GradeLevel - Section @ViewBag.Section</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card green h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-title">Average Grade</div>
+                <div class="stat-value">@ViewBag.AverageGrade</div>
+                @if (ViewBag.AverageGrade != "No grades yet")
+                {
+                    decimal avg = 0;
+                    decimal.TryParse(ViewBag.AverageGrade.ToString(), out avg);
+                    <span class="badge @(avg >= 90 ? "bg-success" : avg >= 75 ? "bg-info" : "bg-warning") mt-2">
+                        @(avg >= 90 ? "Excellent" : avg >= 75 ? "Passed" : "Needs Improvement")
+                    </span>
+                }
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+<!-- Quick Links & Billing -->
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-coins me-2"></i> Billing Summary
+            </div>
+            <div class="card-body text-center">
+                <h3 class="text-danger mb-0">₱@ViewBag.Balance</h3>
+                <p class="text-muted">Remaining Balance</p>
+                <a href="@Url.Action("Billing", "Student")" class="btn btn-outline-primary">
+                    <i class="fas fa-receipt me-1"></i> View Full Billing History
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-link me-2"></i> Quick Links
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a href="@Url.Action("Grades", "Student")" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-chart-line fa-2x d-block mb-2"></i>
+                            <strong>Grades</strong>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="@Url.Action("Attendance", "Student")" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-calendar-check fa-2x d-block mb-2"></i>
+                            <strong>Attendance</strong>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="@Url.Action("Conduct", "Student")" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-clipboard-list fa-2x d-block mb-2"></i>
+                            <strong>Conduct</strong>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="@Url.Action("Health", "Student")" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-notes-medical fa-2x d-block mb-2"></i>
+                            <strong>Health</strong>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

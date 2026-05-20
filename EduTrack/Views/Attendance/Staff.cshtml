@@ -1,0 +1,219 @@
+﻿@{
+    ViewData["Title"] = "Staff Attendance";
+    var today = ViewBag.Today as DateTime? ?? DateTime.Today;
+    var allStaff = ViewBag.AllStaff as IEnumerable<dynamic> ?? new List<dynamic>();
+    var attendances = ViewBag.Attendances as List<EduTrack.Models.AttendanceStaff> ?? new List<EduTrack.Models.AttendanceStaff>();
+}
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .status-present {
+        background-color: #28a745;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+
+    .status-absent {
+        background-color: #dc3545;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+
+    .status-late {
+        background-color: #ffc107;
+        color: #2d3e50;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+
+    .time-card {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 0.5rem 1rem;
+        text-align: center;
+    }
+
+    .clock-in-btn {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 30px;
+        font-weight: 600;
+    }
+
+    .clock-out-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 30px;
+        font-weight: 600;
+    }
+
+    .disabled-btn {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-clock me-2"></i>Staff Attendance - @today.ToString("MMMM dd, yyyy")</h4>
+                    <small>Teachers can clock in/out using their account. Admin can view all attendance here.</small>
+                </div>
+                <div class="card-body">
+
+                    <!-- Summary Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <h5 class="text-muted">Total Staff</h5>
+                                <h2 class="text-primary">@allStaff.Count()</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <h5 class="text-muted">Present Today</h5>
+                                <h2 class="text-success">@attendances.Count(a => a.Status == "Present" || a.Status == "Late")</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <h5 class="text-muted">Absent Today</h5>
+                                <h2 class="text-danger">@attendances.Count(a => a.Status == "Absent")</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-card text-center">
+                                <h5 class="text-muted">Late Today</h5>
+                                <h2 class="text-warning">@attendances.Count(a => a.Status == "Late")</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Staff Name</th>
+                                    <th>Role</th>
+                                    <th>Today's Status</th>
+                                    <th>Time In</th>
+                                    <th>Time Out</th>
+                                    <th>Hours Worked</th>
+                                    <th>Action (Admin)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var staff in allStaff)
+                                {
+                                    var attendance = attendances.FirstOrDefault(a => a.StaffID == staff.StaffID);
+                                    var isClockedIn = attendance != null && attendance.TimeIn.HasValue;
+                                    var isClockedOut = attendance != null && attendance.TimeOut.HasValue;
+                                    var statusClass = attendance?.Status == "Present" ? "status-present" : (attendance?.Status == "Late" ? "status-late" : "status-absent");
+
+                                    // Calculate hours worked
+                                    string hoursWorked = "-";
+                                    if (attendance?.TimeIn != null && attendance?.TimeOut != null)
+                                    {
+                                        var timeIn = attendance.TimeIn.Value;
+                                        var timeOut = attendance.TimeOut.Value;
+                                        var hours = (timeOut - timeIn).TotalHours;
+                                        hoursWorked = hours.ToString("F1") + " hrs";
+                                    }
+
+                                    <tr>
+                                        <td>@staff.FullName</td>
+                                        <td>@staff.StaffRole</td>
+                                        <td><span class="@statusClass">@(attendance?.Status ?? "Not Recorded")</span></td>
+                                        <td>
+                                            @if (attendance?.TimeIn != null)
+                                            {
+                                                <span class="time-card">@attendance.TimeIn.Value.ToString(@"hh\:mm")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Not clocked in</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (attendance?.TimeOut != null)
+                                            {
+                                                <span class="time-card">@attendance.TimeOut.Value.ToString(@"hh\:mm")</span>
+                                            }
+                                            else if (attendance?.TimeIn != null)
+                                            {
+                                                <span class="text-warning">Still working</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Not clocked out</span>
+                                            }
+                                        </td>
+                                        <td>@hoursWorked</td>
+                                        <td>
+                                            @if (!isClockedIn)
+                                            {
+                                                <button class="btn btn-sm btn-primary" onclick="forceClockIn(@staff.StaffID)">
+                                                    <i class="fas fa-fingerprint"></i> Force Clock In
+                                                </button>
+                                            }
+                                            else if (!isClockedOut)
+                                            {
+                                                <button class="btn btn-sm btn-warning" onclick="forceClockOut(@staff.StaffID)">
+                                                    <i class="fas fa-sign-out-alt"></i> Force Clock Out
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-success"><i class="fas fa-check-circle"></i> Completed</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <a asp-action="Staff" class="btn btn-secondary mt-3">
+                        <i class="fas fa-sync me-1"></i> Refresh
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function forceClockIn(staffId) {
+            if (confirm('Force clock in for this staff member?')) {
+                window.location.href = '@Url.Action("ForceClockIn", "Attendance")?staffId=' + staffId;
+            }
+        }
+
+        function forceClockOut(staffId) {
+            if (confirm('Force clock out for this staff member?')) {
+                window.location.href = '@Url.Action("ForceClockOut", "Attendance")?staffId=' + staffId;
+            }
+        }
+    </script>
+}

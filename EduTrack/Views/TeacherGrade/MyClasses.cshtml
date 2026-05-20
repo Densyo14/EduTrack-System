@@ -1,0 +1,282 @@
+﻿@{
+    ViewData["Title"] = "My Classes";
+    var teacherName = Context.Session.GetString("Username");
+    var classWithCounts = ViewBag.ClassWithCounts as List<dynamic>;
+}
+
+<style>
+    .classes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .class-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: transform 0.2s ease;
+        cursor: pointer;
+    }
+
+        .class-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .class-card .card-header {
+            background: linear-gradient(135deg, #2c7da0, #1f5068);
+            padding: 1rem 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+    .subject-name {
+        font-weight: 700;
+        color: white;
+        font-size: 1.1rem;
+    }
+
+    .grade-level-badge {
+        background: rgba(255,255,255,0.2);
+        padding: 0.2rem 0.6rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        color: white;
+    }
+
+    .student-count-badge {
+        background: #28a745;
+        padding: 0.2rem 0.6rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        color: white;
+    }
+
+    .class-card .card-body {
+        padding: 1.2rem;
+    }
+
+    .section-name {
+        background: #eef2ff;
+        padding: 0.3rem 0.8rem;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        color: #2c7da0;
+    }
+
+    .quarter-buttons {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+        margin: 1rem 0;
+    }
+
+    .quarter-btn {
+        text-align: center;
+        padding: 0.5rem;
+        border-radius: 30px;
+        background: #f8fafc;
+        color: #2c7da0;
+        text-decoration: none;
+        border: 1px solid #e2e8f0;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+        .quarter-btn:hover {
+            background: #2c7da0;
+            color: white;
+            transform: scale(1.02);
+        }
+
+    .welcome-banner {
+        background: linear-gradient(135deg, #2c7da0, #1f5068);
+        border-radius: 16px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 1.5rem;
+        color: white;
+    }
+
+    .btn-final-grade {
+        display: block;
+        text-align: center;
+        background: #28a745;
+        color: white;
+        padding: 0.5rem;
+        border-radius: 30px;
+        text-decoration: none;
+        font-size: 0.8rem;
+        margin-top: 0.5rem;
+    }
+
+        .btn-final-grade:hover {
+            background: #1e7e34;
+            color: white;
+        }
+
+    /* Search Bar Styles */
+    .search-box {
+        position: relative;
+        max-width: 400px;
+    }
+
+        .search-box input {
+            padding-left: 40px;
+            border-radius: 30px;
+            height: 45px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            font-size: 1rem;
+            z-index: 1;
+        }
+
+    .no-results {
+        text-align: center;
+        padding: 3rem;
+        background: white;
+        border-radius: 16px;
+        color: #6c757d;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="welcome-banner">
+        <h4 class="mb-0"><i class="fas fa-chalkboard-teacher me-2"></i>Welcome, @teacherName!</h4>
+        <small>Select a class to view student grades</small>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchClass" class="form-control" placeholder="Search by subject, grade level, or section...">
+                    </div>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="text-muted">
+                        <i class="fas fa-chalkboard me-1"></i> Total Classes: <span id="totalCount">0</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (classWithCounts != null && classWithCounts.Any())
+    {
+        <div class="classes-grid" id="classesGrid">
+            @foreach (var item in classWithCounts)
+            {
+                var classItem = item.Class;
+                var studentCount = item.StudentCount;
+                var subjectName = classItem.Subject?.SubjectName ?? "Unknown";
+                var gradeName = classItem.Section?.GradeLevel?.GradeName ?? "Unknown";
+                var sectionName = classItem.Section?.SectionName ?? "Unknown";
+                var classId = classItem.ClassID;
+
+                <div class="class-card" data-subject="@subjectName.ToLower()" data-grade="@gradeName.ToLower()" data-section="@sectionName.ToLower()">
+                    <div class="card-header">
+                        <span class="subject-name">@subjectName</span>
+                        <div>
+                            <span class="student-count-badge me-1">
+                                <i class="fas fa-users"></i> @studentCount
+                            </span>
+                            <span class="grade-level-badge">@gradeName</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="section-name">
+                                <i class="fas fa-users me-1"></i>Section @sectionName
+                            </span>
+                        </div>
+
+                        @if (studentCount == 0)
+                        {
+                            <div class="alert alert-warning text-center py-2 mb-3">
+                                <i class="fas fa-exclamation-triangle me-1"></i> No students enrolled yet
+                            </div>
+                        }
+
+                        <div class="quarter-buttons">
+                            <button class="quarter-btn" onclick="viewClassGrades(@classId, 1)">Q1</button>
+                            <button class="quarter-btn" onclick="viewClassGrades(@classId, 2)">Q2</button>
+                            <button class="quarter-btn" onclick="viewClassGrades(@classId, 3)">Q3</button>
+                            <button class="quarter-btn" onclick="viewClassGrades(@classId, 4)">Q4</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>No classes assigned to you yet.
+        </div>
+    }
+</div>
+
+<script>
+    function viewClassGrades(classId, quarter) {
+        window.location.href = '/TeacherGrade/ClassGrades?classId=' + classId + '&quarter=' + quarter;
+    }
+
+    // Search functionality
+    document.getElementById('searchClass').addEventListener('keyup', function () {
+        var searchTerm = this.value.toLowerCase();
+        var cards = document.querySelectorAll('.class-card');
+        var visibleCount = 0;
+
+        cards.forEach(function (card) {
+            var subject = card.getAttribute('data-subject');
+            var grade = card.getAttribute('data-grade');
+            var section = card.getAttribute('data-section');
+
+            var matchesSearch = subject.includes(searchTerm) ||
+                grade.includes(searchTerm) ||
+                section.includes(searchTerm);
+
+            if (matchesSearch || searchTerm === '') {
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Update total count
+        document.getElementById('totalCount').innerText = visibleCount;
+
+        // Show no results message if needed
+        var noResultsDiv = document.getElementById('noResults');
+        if (visibleCount === 0 && cards.length > 0) {
+            if (!noResultsDiv) {
+                var grid = document.getElementById('classesGrid');
+                var noResultsHtml = '<div id="noResults" class="no-results"><i class="fas fa-search fa-3x mb-3 d-block"></i><h5>No classes found</h5><p class="text-muted">Try searching by subject, grade level, or section name</p></div>';
+                grid.insertAdjacentHTML('beforeend', noResultsHtml);
+            }
+        } else if (noResultsDiv) {
+            noResultsDiv.remove();
+        }
+    });
+
+    // Initialize total count
+    document.addEventListener('DOMContentLoaded', function () {
+        var totalCards = document.querySelectorAll('.class-card').length;
+        document.getElementById('totalCount').innerText = totalCards;
+    });
+</script>
